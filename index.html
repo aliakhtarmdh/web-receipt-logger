@@ -4,6 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Receipt to Expense Log</title>
+<!-- Content-Security-Policy: only this site and the Inbox Worker may be contacted.
+     Inline script/style stay allowed because the app is one file; XSS safety relies on textContent for external text.
+     If the Worker address changes, update connect-src. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://receipt-inbox.kisealidev.workers.dev; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#8b2fc9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Receipts">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
 <style>
   :root{
     --bg:#fdf6f9; --board:#f3e8f7; --card:#ffffff; --ink:#322639; --muted:#8a7a92;
@@ -137,6 +150,23 @@
   .tabbar button .ic{font-size:1.3rem;line-height:1}
   .tabbar button.active{color:var(--accent)}
   @media(min-width:700px){.tabbar{max-width:560px;left:50%;transform:translateX(-50%);bottom:14px;border:3px solid var(--wood);border-radius:18px;box-shadow:0 4px 14px rgba(58,50,38,.15)}}
+  /* = apple pay inbox = */
+  .inbox-card{margin-bottom:16px;border:2px solid var(--wood);border-radius:14px;padding:14px;background:var(--bg)}
+  .inbox-item{padding:10px 0;border-bottom:1px dashed var(--wood);display:flex;flex-direction:column;gap:8px}
+  .inbox-item:last-child{border-bottom:none}
+  .inbox-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+  .inbox-top .amt-e{font-weight:800;white-space:nowrap}
+  .inbox-meta{color:var(--muted);font-size:.85rem}
+  .inbox-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .inbox-controls select,.inbox-controls input{border:2px solid var(--line);border-radius:9px;padding:7px 9px;font:inherit;background:var(--card);color:var(--ink);min-width:0}
+  .inbox-controls input{width:130px}
+  .inbox-empty{color:var(--muted);font-size:.9rem;padding:6px 0}
+  .badge{position:absolute;top:0;right:calc(50% - 26px);min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--danger);color:#fff;font-size:.7rem;font-weight:800;line-height:18px;text-align:center}
+  .tabbar button{position:relative}
+  .sync-settings{margin-top:22px;font-size:.85rem;color:var(--muted)}
+  .sync-settings summary{cursor:pointer;font-weight:700}
+  .sync-settings .note-input{margin-top:8px}
+  .sync-settings .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -194,6 +224,10 @@
   <section id="sec-log">
     <div class="sec-head"><span class="sec-num">2</span><h2>Month board</h2></div>
     <p class="hint">Your pawn advances every day you log a receipt. Confirm, edit, or remove entries below.</p>
+    <div class="inbox-card" id="inboxCard" hidden>
+      <div class="month-title"><strong>Apple Pay captures</strong><button class="icon-btn" id="inboxRefresh" type="button">Refresh</button></div>
+      <div id="inboxList"></div>
+    </div>
     <div class="board">
       <div class="path" id="boardPath"></div>
     </div>
@@ -231,6 +265,16 @@
     </div>
   </section>
 
+  <details class="sync-settings" id="syncSettings">
+    <summary>Apple Pay Inbox settings</summary>
+    <p style="margin-top:8px">Connect to your Inbox to receive Apple Pay payments captured by iOS Shortcuts. Captured payments pass through the Inbox until this app pulls them. Use the read token, never the Shortcut's write token.</p>
+    <input class="note-input" id="syncUrl" type="url" placeholder="Inbox URL, e.g. https://receipt-inbox.yourname.workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <input class="note-input" id="syncToken" type="password" placeholder="Read token" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="row">
+      <button class="btn btn-primary" id="syncSave" type="button">Save and connect</button>
+      <button class="btn btn-ghost" id="syncClear" type="button">Disconnect</button>
+    </div>
+  </details>
   <p class="foot">Demo app — sample data only. Your log is saved privately on this device. <button class="reset-link" id="resetBtn" type="button">Reset to sample data</button></p>
 </div>
 <nav class="tabbar" aria-label="Section navigation">
@@ -655,6 +699,217 @@
   } else {
     tabButtons[0].classList.add("active");
   }
+
+  // --- Apple Pay Inbox: pull captured Wallet Transactions as Pending Entries ---
+  // Pull order matters: save locally first, then acknowledge, so a failure never loses a capture.
+  var SYNC_KEY = "r2e.sync.v1", INBOX_KEY = "r2e.inbox.v1", SEEN_KEY = "r2e.seen.v1", MERCHANT_CAT_KEY = "r2e.merchantcat.v1";
+  function readStore(key, fallback){
+    try { var raw = localStorage.getItem(key); if (raw){ var v = JSON.parse(raw); if (v && typeof v === "object") return v; } } catch(err){}
+    return fallback;
+  }
+  function writeStore(key, val){
+    try { localStorage.setItem(key, JSON.stringify(val)); return true; }
+    catch(err){ return false; }
+  }
+  function pad2(n){ return (n < 10 ? "0" : "") + n; }
+  function localIso(d){ return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate()); }
+  function validCategory(c){ return CATEGORIES.indexOf(c) !== -1; }
+
+  var sync = readStore(SYNC_KEY, {});
+  var inbox = readStore(INBOX_KEY, []);
+  if (!Array.isArray(inbox)) inbox = [];
+  inbox = inbox.filter(function(p){
+    return p && typeof p.key === "string" && typeof p.merchant === "string" && typeof p.amount === "number" &&
+           typeof p.currency === "string" && typeof p.timestamp === "string" && !isNaN(new Date(p.timestamp).getTime());
+  });
+  var seen = readStore(SEEN_KEY, []);
+  if (!Array.isArray(seen)) seen = [];
+  var merchantCats = readStore(MERCHANT_CAT_KEY, {});
+
+  function merchantKey(name){ return "m:" + name.toLowerCase(); }
+  function guessCategory(merchant){
+    var c = Object.prototype.hasOwnProperty.call(merchantCats, merchantKey(merchant)) ? merchantCats[merchantKey(merchant)] : null;
+    return validCategory(c) ? c : "Other";
+  }
+  function rememberCategory(merchant, category){
+    merchantCats[merchantKey(merchant)] = category;
+    writeStore(MERCHANT_CAT_KEY, merchantCats);
+  }
+  function markSeen(key){
+    seen.push(key);
+    if (seen.length > 300) seen = seen.slice(seen.length - 300);
+    writeStore(SEEN_KEY, seen);
+  }
+  function itemKey(it){ return it.merchant + "|" + it.amount + "|" + it.timestamp; }
+  function validServerItem(it){
+    return it && Number.isInteger(it.id) && it.id > 0 &&
+      typeof it.merchant === "string" && it.merchant.length > 0 && it.merchant.length <= 100 &&
+      typeof it.amount === "number" && isFinite(it.amount) && it.amount > 0 &&
+      typeof it.currency === "string" && /^[A-Z]{3}$/.test(it.currency) &&
+      typeof it.timestamp === "string" && !isNaN(new Date(it.timestamp).getTime()) &&
+      (it.card === null || it.card === undefined || (typeof it.card === "string" && it.card.length <= 60));
+  }
+  function saveInbox(){ return writeStore(INBOX_KEY, inbox); }
+
+  var inboxCard = document.getElementById("inboxCard");
+  var inboxListEl = document.getElementById("inboxList");
+  var boardTab = document.querySelector('.tabbar button[data-target="sec-log"]');
+  var badgeEl = document.createElement("span");
+  badgeEl.className = "badge"; badgeEl.hidden = true;
+  if (boardTab) boardTab.appendChild(badgeEl);
+
+  function renderInbox(){
+    var connected = !!(sync.url && sync.token);
+    inboxCard.hidden = !connected && !inbox.length;
+    badgeEl.hidden = !inbox.length;
+    badgeEl.textContent = inbox.length > 9 ? "9+" : String(inbox.length);
+    inboxListEl.innerHTML = "";
+    if (!inbox.length){
+      var empty = document.createElement("div");
+      empty.className = "inbox-empty";
+      empty.textContent = "No Apple Pay payments waiting.";
+      inboxListEl.appendChild(empty);
+      return;
+    }
+    inbox.forEach(function(p){
+      var foreign = p.currency !== "MYR";
+      var wrap = document.createElement("div");
+      wrap.className = "inbox-item";
+
+      var top = document.createElement("div");
+      top.className = "inbox-top";
+      var name = document.createElement("strong");
+      name.textContent = p.merchant;
+      var amt = document.createElement("span");
+      amt.className = "amt-e";
+      amt.textContent = foreign ? p.currency + " " + p.amount.toFixed(2) : rm(p.amount);
+      top.appendChild(name); top.appendChild(amt);
+
+      var meta = document.createElement("div");
+      meta.className = "inbox-meta";
+      var when = new Date(p.timestamp);
+      meta.textContent = prettyDate(localIso(when)) + " " + when.toLocaleTimeString("en-MY",{hour:"2-digit",minute:"2-digit"}) +
+        (p.card ? " \u00b7 " + p.card : "") + (foreign ? " \u00b7 foreign currency: enter the RM amount" : "");
+
+      var controls = document.createElement("div");
+      controls.className = "inbox-controls";
+      var sel = document.createElement("select");
+      sel.className = "cat";
+      CATEGORIES.forEach(function(c){ var o = document.createElement("option"); o.value = o.textContent = c; sel.appendChild(o); });
+      sel.value = validCategory(p.category) ? p.category : "Other";
+      sel.addEventListener("change", function(){ p.category = sel.value; saveInbox(); });
+      controls.appendChild(sel);
+
+      var rmInput = null;
+      if (foreign){
+        rmInput = document.createElement("input");
+        rmInput.type = "number"; rmInput.step = "0.01"; rmInput.min = "0"; rmInput.placeholder = "Amount in RM";
+        rmInput.inputMode = "decimal";
+        controls.appendChild(rmInput);
+      }
+      var addBtn = document.createElement("button");
+      addBtn.type = "button"; addBtn.className = "btn btn-ok"; addBtn.textContent = "Add to log";
+      var dismissBtn = document.createElement("button");
+      dismissBtn.type = "button"; dismissBtn.className = "btn btn-ghost"; dismissBtn.textContent = "Dismiss";
+      controls.appendChild(addBtn); controls.appendChild(dismissBtn);
+
+      addBtn.addEventListener("click", function(){
+        var amount = foreign ? Math.round(parseFloat(rmInput.value) * 100) / 100 : p.amount;
+        if (!(amount > 0)){ toast("Enter the amount in RM"); return; }
+        var cat = validCategory(sel.value) ? sel.value : "Other";
+        entries.push({
+          id: nextId++, date: localIso(new Date(p.timestamp)), category: cat, amount: amount,
+          merchant: p.merchant, source: "wallet",
+          note: "Apple Pay" + (p.card ? " \u00b7 " + p.card : "") + (foreign ? " (" + p.currency + " " + p.amount.toFixed(2) + ")" : "")
+        });
+        rememberCategory(p.merchant, cat);
+        inbox = inbox.filter(function(x){ return x.key !== p.key; });
+        markSeen(p.key);
+        saveEntries(); saveInbox();
+        renderInbox(); renderLog();
+        toast("Pawn moved! Apple Pay entry added");
+      });
+      dismissBtn.addEventListener("click", function(){
+        inbox = inbox.filter(function(x){ return x.key !== p.key; });
+        markSeen(p.key);
+        saveInbox(); renderInbox();
+        toast("Dismissed");
+      });
+
+      wrap.appendChild(top); wrap.appendChild(meta); wrap.appendChild(controls);
+      inboxListEl.appendChild(wrap);
+    });
+  }
+
+  var pulling = false, lastPull = 0;
+  function pullInbox(manual){
+    if (!sync.url || !sync.token){ if (manual) toast("Connect your Inbox first (settings at the bottom)"); return; }
+    if (pulling) return;
+    if (!manual && Date.now() - lastPull < 15000) return;
+    pulling = true; lastPull = Date.now();
+    var base = sync.url.replace(/\/+$/, "");
+    var auth = { "Authorization": "Bearer " + sync.token };
+    var added = 0;
+    fetch(base + "/pending", { headers: auth, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" })
+      .then(function(r){ if (!r.ok) throw new Error("pull failed"); return r.json(); })
+      .then(function(data){
+        var items = (data && Array.isArray(data.items)) ? data.items : [];
+        var ids = [];
+        items.forEach(function(it){
+          if (!validServerItem(it)) return;
+          ids.push(it.id);
+          var key = itemKey(it);
+          if (seen.indexOf(key) !== -1 || inbox.some(function(p){ return p.key === key; })) return;
+          inbox.push({
+            key: key, merchant: it.merchant, amount: it.amount, currency: it.currency,
+            card: it.card || "", timestamp: it.timestamp, category: guessCategory(it.merchant)
+          });
+          added++;
+        });
+        // Save before acknowledging: if saving fails we do not ack, and the Inbox keeps the items.
+        if (!saveInbox()) throw new Error("save failed");
+        renderInbox();
+        if (!ids.length) return;
+        return fetch(base + "/ack", {
+          method: "POST", headers: { "Authorization": auth.Authorization, "Content-Type": "application/json" },
+          body: JSON.stringify({ ids: ids }), cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer"
+        });
+      })
+      .then(function(){
+        pulling = false;
+        if (added) toast(added + " new Apple Pay payment" + (added > 1 ? "s" : "") + " to review");
+        else if (manual) toast("Inbox is up to date");
+      }, function(){
+        pulling = false;
+        if (manual) toast("Could not reach the Inbox");
+      });
+  }
+
+  var syncUrlEl = document.getElementById("syncUrl"), syncTokenEl = document.getElementById("syncToken");
+  syncUrlEl.value = sync.url || "";
+  document.getElementById("syncSave").addEventListener("click", function(){
+    var url = syncUrlEl.value.trim().replace(/\/+$/, "");
+    var token = syncTokenEl.value.trim();
+    if (!/^https:\/\/[^\s\/]+$/.test(url)){ toast("Use the https:// Inbox address with no path"); return; }
+    if (token.length < 20){ toast("Paste the full read token"); return; }
+    sync = { url: url, token: token };
+    if (!writeStore(SYNC_KEY, sync)){ toast("Could not save — storage unavailable"); return; }
+    syncTokenEl.value = "";
+    renderInbox();
+    pullInbox(true);
+  });
+  document.getElementById("syncClear").addEventListener("click", function(){
+    sync = {};
+    try { localStorage.removeItem(SYNC_KEY); } catch(err){}
+    syncUrlEl.value = ""; syncTokenEl.value = "";
+    renderInbox();
+    toast("Disconnected");
+  });
+  document.getElementById("inboxRefresh").addEventListener("click", function(){ pullInbox(true); });
+  document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible") pullInbox(false); });
+  renderInbox();
+  pullInbox(false);
+  if ("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(function(){}); }
 
   // --- dark mode toggle (persisted) ---
   var THEME_KEY = "r2e.theme.v1";

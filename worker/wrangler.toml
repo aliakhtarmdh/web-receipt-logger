@@ -1,0 +1,21 @@
+name = "receipt-inbox"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+# Cloudflare account ID (an identifier, not a secret). Set so Wrangler skips the account lookup.
+account_id = "bf44e67b07653f0b7fd39cab70fbb778"
+
+# Deploy docs: docs/worker-setup.md
+# Secrets (never commit): WRITE_TOKEN, READ_TOKEN. Set with `wrangler secret put`.
+
+[vars]
+# Origin of the GitHub Pages site, no trailing slash, e.g. https://USER.github.io
+ALLOWED_ORIGIN = "https://aliakhtarmdh.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "receipt-inbox"
+database_id = "359ca0ac-1f49-4ea6-9ed9-c792df41f943"
+
+[triggers]
+# Daily cleanup at 03:00 UTC (expires unpulled items after 30 days)
+crons = ["0 3 * * *"]
