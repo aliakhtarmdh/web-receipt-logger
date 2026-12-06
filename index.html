@@ -842,12 +842,17 @@
     });
     exportPreview.hidden = false;
   }
+  // Quote a CSV text field: double any quotes, and neutralise leading = + - @ tab or CR so spreadsheets don't run it as a formula.
+  function csvText(v){
+    var t = String(v == null ? "" : v);
+    if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+    return '"' + t.replace(/"/g, '""') + '"';
+  }
   function csvString(){
     var lines = ["Date,Category,Note,Items,Amount (RM)"];
     rangeEntries.forEach(function(e){
-      var note = (e.note||"").replace(/"/g,'""');
-      var items = (e.items||[]).map(function(it){ return it.qty + "x " + it.name + " @" + it.price.toFixed(2); }).join("; ").replace(/"/g,'""');
-      lines.push(e.date + ',"' + e.category + '","' + note + '","' + items + '",' + e.amount.toFixed(2));
+      var items = (e.items||[]).map(function(it){ return it.qty + "x " + it.name + " @" + it.price.toFixed(2); }).join("; ");
+      lines.push(e.date + "," + csvText(e.category) + "," + csvText(e.note) + "," + csvText(items) + "," + e.amount.toFixed(2));
     });
     return lines.join("\n");
   }
