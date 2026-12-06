@@ -568,6 +568,7 @@
   }
   function renderLogChips(){
     var box = document.getElementById("logChips");
+    if (logCat && CATEGORIES.indexOf(logCat) === -1) logCat = ""; // chip was renamed or removed in Settings
     box.innerHTML = "";
     ["All"].concat(CATEGORIES).forEach(function(c){
       var b = document.createElement("button");
@@ -1299,7 +1300,7 @@
       if (e.note !== undefined && !cleanStr(e.note, 500)) return { error: "Entry " + (i+1) + " has a bad note" };
       if (e.merchant !== undefined && !cleanStr(e.merchant, 100)) return { error: "Entry " + (i+1) + " has a bad merchant" };
       if (e.source !== undefined && !cleanStr(e.source, 40)) return { error: "Entry " + (i+1) + " has a bad source" };
-      clean = { id: 0, date: e.date, category: e.category, amount: e.amount, note: e.note || "" };
+      clean = { id: 0, date: e.date, category: (CATEGORIES.indexOf(e.category) === -1 ? "Other" : e.category), amount: e.amount, note: e.note || "" };
       if (e.merchant) clean.merchant = e.merchant;
       if (e.source) clean.source = e.source;
       if (e.items !== undefined){
