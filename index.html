@@ -186,6 +186,14 @@
   .inbox-orig label{display:flex;gap:5px;align-items:center;cursor:pointer}
   .badge{position:absolute;top:0;right:calc(50% - 26px);min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--danger);color:#fff;font-size:.7rem;font-weight:800;line-height:18px;text-align:center}
   .tabbar button{position:relative}
+  /* = backup and restore = */
+  .backup-card{margin-top:22px;padding:14px;border:2px dashed var(--line);border-radius:14px}
+  .backup-card h3{margin-bottom:4px}
+  .backup-card p{color:var(--muted);font-size:.9rem;margin-bottom:10px}
+  .backup-card .xp-actions{margin-top:10px}
+  .restore-confirm{margin-top:12px;padding:12px;border:2px solid var(--danger);border-radius:12px}
+  .restore-confirm p{color:var(--ink);margin-bottom:6px}
+  .restore-confirm[hidden]{display:none}
   .sync-settings{margin-top:22px;font-size:.85rem;color:var(--muted)}
   .sync-settings summary{cursor:pointer;font-weight:700}
   .sync-settings .note-input{margin-top:8px}
@@ -292,6 +300,26 @@
         <button class="btn btn-json" id="jsonBtn" type="button">⬇ Export JSON</button>
         <button class="btn btn-ghost" id="copyBtn" type="button">Copy as text</button>
       </div>
+    </div>
+
+    <!-- Backup and restore -->
+    <div class="backup-card" id="backupCard">
+      <h3>Back up your log</h3>
+      <p>Your entries live only on this device. <span id="lastBackup">Last backup: never</span></p>
+      <div class="xp-actions">
+        <button class="btn btn-primary" id="backupBtn" type="button">Download backup</button>
+        <button class="btn btn-ghost" id="restoreBtn" type="button">Restore from file</button>
+        <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+      </div>
+      <div class="restore-confirm" id="restoreConfirm" hidden>
+        <p id="restoreMsg"></p>
+        <div class="xp-actions">
+          <button class="btn btn-primary" id="restoreReplace" type="button">Replace</button>
+          <button class="btn btn-ghost" id="restoreMerge" type="button">Merge</button>
+          <button class="btn btn-ghost" id="restoreCancel" type="button">Cancel</button>
+        </div>
+      </div>
+      <p class="hint" style="margin:8px 0 0">The backup holds entries and remembered merchants only. It never includes your Inbox URL or token.</p>
     </div>
   </section>
 
@@ -1094,6 +1122,151 @@
   renderInbox();
   pullInbox(false);
   if ("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(function(){}); }
+
+  // --- backup and restore (Score section) ---
+  // Backup holds entries + remembered merchant maps only. Never r2e.sync.v1 (Inbox URL/token) or r2e.inbox.v1.
+  var LAST_BACKUP_KEY = "r2e.lastbackup.v1", MERCHANT_NAME_KEY = "r2e.merchantname.v1";
+  var BACKUP_VERSION = 1, BACKUP_MAX_BYTES = 2 * 1024 * 1024, BACKUP_MAX_ENTRIES = 5000, BACKUP_MAX_MAP = 2000;
+  var lastBackupEl = document.getElementById("lastBackup");
+  var restoreFileEl = document.getElementById("restoreFile");
+  var restoreConfirmEl = document.getElementById("restoreConfirm");
+  var restoreStaged = null;
+  function fmtBackupDate(isoStr){
+    var d = new Date(isoStr);
+    return isNaN(d.getTime()) ? "unknown date" : d.toLocaleDateString("en-MY",{day:"numeric",month:"short",year:"numeric"});
+  }
+  function renderLastBackup(){
+    var v = null;
+    try { v = localStorage.getItem(LAST_BACKUP_KEY); } catch(err){}
+    lastBackupEl.textContent = "Last backup: " + (v ? fmtBackupDate(v) : "never");
+  }
+  function readMapRaw(key){
+    try { var v = JSON.parse(localStorage.getItem(key)); if (v && typeof v === "object" && !Array.isArray(v)) return v; } catch(err){}
+    return {};
+  }
+  document.getElementById("backupBtn").addEventListener("click", function(){
+    var now = new Date();
+    var data = {
+      app: "Receipt to Expense Log", version: BACKUP_VERSION, exportedAt: now.toISOString(),
+      entries: entries,
+      merchantCategories: merchantCats,
+      merchantNames: readMapRaw(MERCHANT_NAME_KEY)
+    };
+    triggerDownload(JSON.stringify(data, null, 2), "application/json", "expense-log-backup_" + localIso(now) + ".json");
+    try { localStorage.setItem(LAST_BACKUP_KEY, now.toISOString()); } catch(err){}
+    renderLastBackup();
+    toast("Backup downloaded (" + entries.length + (entries.length === 1 ? " entry)" : " entries)"));
+  });
+  function isPlainObj(o){ return o && typeof o === "object" && !Array.isArray(o); }
+  function validIsoDate(s){
+    if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+    var d = new Date(s + "T00:00:00Z");
+    return !isNaN(d.getTime()) && d.toISOString().slice(0,10) === s;
+  }
+  function cleanStr(v, max){ return typeof v === "string" && v.length <= max; }
+  // Returns {error} or {entries, cats, names, exportedAt}. Builds fresh objects; nothing from the file is trusted as-is.
+  function parseBackup(text){
+    var data;
+    try { data = JSON.parse(text); } catch(err){ return { error: "Not a valid JSON file" }; }
+    if (!isPlainObj(data) || data.version !== BACKUP_VERSION) return { error: "Not a backup file from this app" };
+    if (!Array.isArray(data.entries)) return { error: "Backup has no entries list" };
+    if (data.entries.length > BACKUP_MAX_ENTRIES) return { error: "Backup has too many entries" };
+    if (typeof data.exportedAt !== "string" || isNaN(new Date(data.exportedAt).getTime())) return { error: "Backup has no valid export date" };
+    var out = [], i, j, e, it, row, clean;
+    for (i = 0; i < data.entries.length; i++){
+      e = data.entries[i];
+      if (!isPlainObj(e)) return { error: "Entry " + (i+1) + " is not an object" };
+      if (!validIsoDate(e.date)) return { error: "Entry " + (i+1) + " has a bad date" };
+      if (typeof e.amount !== "number" || !isFinite(e.amount) || e.amount <= 0 || e.amount > 1e9) return { error: "Entry " + (i+1) + " has a bad amount" };
+      if (!cleanStr(e.category, 40) || !e.category) return { error: "Entry " + (i+1) + " has a bad category" };
+      if (e.note !== undefined && !cleanStr(e.note, 500)) return { error: "Entry " + (i+1) + " has a bad note" };
+      if (e.merchant !== undefined && !cleanStr(e.merchant, 100)) return { error: "Entry " + (i+1) + " has a bad merchant" };
+      if (e.source !== undefined && !cleanStr(e.source, 40)) return { error: "Entry " + (i+1) + " has a bad source" };
+      clean = { id: 0, date: e.date, category: e.category, amount: e.amount, note: e.note || "" };
+      if (e.merchant) clean.merchant = e.merchant;
+      if (e.source) clean.source = e.source;
+      if (e.items !== undefined){
+        if (!Array.isArray(e.items) || e.items.length > 100) return { error: "Entry " + (i+1) + " has bad items" };
+        row = [];
+        for (j = 0; j < e.items.length; j++){
+          it = e.items[j];
+          if (!isPlainObj(it) || !cleanStr(it.name, 200) || typeof it.qty !== "number" || !isFinite(it.qty) || typeof it.price !== "number" || !isFinite(it.price))
+            return { error: "Entry " + (i+1) + " has bad items" };
+          row.push({ name: it.name, qty: it.qty, price: it.price });
+        }
+        clean.items = row;
+      }
+      out.push(clean);
+    }
+    var maps = {}, mapNames = ["merchantCategories", "merchantNames"], m, keys, k, res;
+    for (i = 0; i < mapNames.length; i++){
+      m = data[mapNames[i]]; res = {};
+      if (m !== undefined){
+        if (!isPlainObj(m)) return { error: "Backup " + mapNames[i] + " is malformed" };
+        keys = Object.keys(m);
+        if (keys.length > BACKUP_MAX_MAP) return { error: "Backup " + mapNames[i] + " is too large" };
+        for (j = 0; j < keys.length; j++){
+          k = keys[j];
+          if (k === "__proto__" || k.length > 120 || !cleanStr(m[k], 100)) return { error: "Backup " + mapNames[i] + " is malformed" };
+          res[k] = m[k];
+        }
+      }
+      maps[mapNames[i]] = res;
+    }
+    return { entries: out, cats: maps.merchantCategories, names: maps.merchantNames, exportedAt: data.exportedAt };
+  }
+  function hideRestoreConfirm(){ restoreStaged = null; restoreConfirmEl.hidden = true; }
+  document.getElementById("restoreBtn").addEventListener("click", function(){ restoreFileEl.click(); });
+  restoreFileEl.addEventListener("change", function(){
+    var f = restoreFileEl.files && restoreFileEl.files[0];
+    hideRestoreConfirm();
+    if (!f) return;
+    if (f.size > BACKUP_MAX_BYTES){ restoreFileEl.value = ""; toast("Restore failed: file is too large"); return; }
+    var reader = new FileReader();
+    reader.onload = function(){
+      var r = parseBackup(String(reader.result));
+      if (r.error){ toast("Restore failed: " + r.error); return; }
+      restoreStaged = r;
+      document.getElementById("restoreMsg").textContent =
+        "Backup from " + fmtBackupDate(r.exportedAt) + " has " + r.entries.length + (r.entries.length === 1 ? " entry" : " entries") +
+        ". Replace will swap your current " + entries.length + (entries.length === 1 ? " entry" : " entries") +
+        " for these. Merge keeps yours and adds the ones you do not have.";
+      restoreConfirmEl.hidden = false;
+    };
+    reader.onerror = function(){ toast("Restore failed: could not read the file"); };
+    reader.readAsText(f);
+    restoreFileEl.value = "";
+  });
+  function entrySig(e){ return e.date + "|" + e.amount + "|" + e.category + "|" + (e.note || ""); }
+  function applyRestore(mode){
+    var r = restoreStaged;
+    if (!r) return;
+    var base = mode === "merge" ? entries.slice() : [];
+    var sigs = {}, added = 0;
+    base.forEach(function(e){ sigs[entrySig(e)] = true; });
+    var maxId = base.reduce(function(m,e){ return Math.max(m, e.id||0); }, 0);
+    r.entries.forEach(function(e){
+      if (mode === "merge" && sigs[entrySig(e)]) return;
+      e.id = ++maxId; base.push(e); added++;
+    });
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(base)); }
+    catch(err){ toast("Restore failed: storage unavailable"); return; }
+    entries = base;
+    nextId = maxId + 1;
+    var names = mode === "merge" ? readMapRaw(MERCHANT_NAME_KEY) : {};
+    Object.keys(r.names).forEach(function(k){ names[k] = r.names[k]; });
+    writeStore(MERCHANT_NAME_KEY, names);
+    if (mode !== "merge") Object.keys(merchantCats).forEach(function(k){ delete merchantCats[k]; });
+    Object.keys(r.cats).forEach(function(k){ merchantCats[k] = r.cats[k]; });
+    writeStore(MERCHANT_CAT_KEY, merchantCats);
+    hideRestoreConfirm();
+    renderBoard(); renderLog(); if (!exportPreview.hidden) renderExportPreview(); renderInbox();
+    toast(mode === "merge" ? "Merged: " + added + " new " + (added === 1 ? "entry" : "entries") : "Restored " + entries.length + (entries.length === 1 ? " entry" : " entries"));
+  }
+  document.getElementById("restoreReplace").addEventListener("click", function(){ applyRestore("replace"); });
+  document.getElementById("restoreMerge").addEventListener("click", function(){ applyRestore("merge"); });
+  document.getElementById("restoreCancel").addEventListener("click", hideRestoreConfirm);
+  renderLastBackup();
 
   // --- dark mode toggle (persisted) ---
   var THEME_KEY = "r2e.theme.v1";
