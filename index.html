@@ -131,12 +131,13 @@
   .empty-log{color:var(--muted);text-align:center;padding:20px}
   /* = log month switch and search = */
   .month-nav{display:flex;align-items:center;gap:8px}
-  .month-nav .icon-btn{padding:3px 11px;font-size:1rem;line-height:1.2}
+  .month-nav .icon-btn{padding:3px 11px;font-size:1rem;line-height:1.2;min-height:40px;min-width:40px}
   .month-nav .icon-btn:disabled{opacity:.35;cursor:default}
   .log-search{width:100%;border:2px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;background:var(--bg);color:var(--ink);margin-bottom:8px}
   .log-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:4px;scrollbar-width:none}
   .log-chips::-webkit-scrollbar{display:none}
   .log-chip{flex:none;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 11px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;white-space:nowrap}
+  .ins-presets .log-chip{min-height:40px;padding:6px 14px}
   .log-chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
   .log-day{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;padding:12px 4px 2px}
 
@@ -238,7 +239,7 @@
   .cal-cell .dn,.cal-cell .dt{position:relative;z-index:1}
   .cal-cell .dn{font-size:.72rem;font-weight:800;padding-top:2px}
   .cal-cell .dt{font-size:.58rem;font-weight:800;padding-bottom:3px;min-height:1em}
-  .cal-cell.heavy{color:#fff}
+  .cal-cell.heavy{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55)}
   .cal-cell.today .dn{text-decoration:underline}
   .cal-cell.inr{border-color:var(--accent-dark)}
   .cal-cell.edge{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
@@ -1012,9 +1013,9 @@
     if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
     return '"' + t.replace(/"/g, '""') + '"';
   }
-  function csvString(){
+  function csvString(list){
     var lines = ["Date,Category,Note,Items,Amount (RM)"];
-    rangeEntries.forEach(function(e){
+    (list || rangeEntries).forEach(function(e){
       var items = (e.items||[]).map(function(it){ return it.qty + "x " + it.name + " @" + it.price.toFixed(2); }).join("; ");
       lines.push(e.date + "," + csvText(e.category) + "," + csvText(e.note) + "," + csvText(items) + "," + e.amount.toFixed(2));
     });
@@ -1087,8 +1088,9 @@
   });
 
   // --- Insights: Categories donut and Calendar heat map (read-only; uses Entry date, amount and category) ---
-  function validYmd(str){ return typeof str === "string" && /^\d{4}-\d{2}-\d{2}$/.test(str); }
   function parseYmd(str){ var p = str.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); } // local midnight, never UTC
+  // Round-trip check so 2026-02-31 (which Date rolls over to March) is rejected.
+  function validYmd(str){ return typeof str === "string" && /^\d{4}-\d{2}-\d{2}$/.test(str) && localIso(parseYmd(str)) === str; }
   function ymOf(y, m){ return y + "-" + pad2(m+1); }
   function shiftYm(ym, delta){ var y = +ym.slice(0,4), m = +ym.slice(5,7) - 1 + delta; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return ymOf(y, m); }
   function daysInYm(ym){ return new Date(+ym.slice(0,4), +ym.slice(5,7), 0).getDate(); }
@@ -1110,7 +1112,7 @@
                   .sort(function(x,y){ return x.date.localeCompare(y.date) || (x.id||0) - (y.id||0); });
   }
   function catTotals(list){
-    var t = {};
+    var t = Object.create(null); // no prototype: a category called "constructor" or "__proto__" is just a key
     list.forEach(function(e){ t[e.category] = (t[e.category] || 0) + e.amount; });
     return t;
   }
@@ -1133,7 +1135,8 @@
       else if (!insRange) insRange = { a: today, b: today };
       document.getElementById("insFrom").value = insRange.a; document.getElementById("insTo").value = insRange.b;
     }
-    if (p !== "custom") insMonth = insRange.b.slice(0,7) > curYm() ? curYm() : insRange.b.slice(0,7);
+    // Show the month the range starts in, so its first days are on the grid. A week or 30 days can spill into the next month.
+    if (p !== "custom") insMonth = insRange.a.slice(0,7) > curYm() ? curYm() : insRange.a.slice(0,7);
     renderInsights();
   }
   function renderDonut(totals, total){
@@ -1205,7 +1208,8 @@
       });
     document.getElementById("insTotal").textContent = "Total: " + rm(total);
   }
-  function fmtShort(n){ return n >= 1000 ? (Math.round(n / 100) / 10) + "k" : (n % 1 === 0 ? String(n) : n.toFixed(n < 10 ? 2 : 0)); }
+  // Whole numbers only when exact, otherwise one decimal (12.50 shows 12.5, never 13).
+  function fmtShort(n){ return n >= 1000 ? (Math.round(n / 100) / 10) + "k" : (n % 1 === 0 ? String(n) : n.toFixed(1)); }
   function renderInsCalendar(){
     var totals = dayTotals(entriesInMonth(insMonth));
     var max = 0, monthSum = 0;
@@ -1287,19 +1291,39 @@
     var d = cellDate(ev.target); if (!d) return;
     insDragging = true; insDragStart = d; insMoved = false;
   });
+  var insLastOver = null;
+  // Repaint range classes on the existing cells; rebuilding the grid on every pointerover would be wasteful.
+  function paintInsRange(){
+    Array.prototype.forEach.call(elInsCal.querySelectorAll("[data-date]"), function(b){
+      var ds = b.getAttribute("data-date");
+      b.classList.toggle("inr", !!insRange && ds >= insRange.a && ds <= insRange.b);
+      b.classList.toggle("edge", !!insRange && (ds === insRange.a || ds === insRange.b));
+    });
+  }
   elInsCal.addEventListener("pointerover", function(ev){
     if (!insDragging) return;
     var d = cellDate(ev.target);
-    if (d && d !== insDragStart){
-      insMoved = true; insPreset = ""; insAnchor = null;
-      insRange = { a: insDragStart < d ? insDragStart : d, b: insDragStart < d ? d : insDragStart };
-      renderInsights();
-    }
+    if (!d || d === insLastOver || (d === insDragStart && !insMoved)) return;
+    insLastOver = d;
+    insMoved = true; insPreset = ""; insAnchor = null;
+    insRange = { a: insDragStart < d ? insDragStart : d, b: insDragStart < d ? d : insDragStart };
+    paintInsRange(); renderInsSummary();
   });
-  document.addEventListener("pointerup", function(){ insDragging = false; });
+  function endInsDrag(){
+    if (!insDragging) return;
+    insDragging = false; insLastOver = null;
+    if (insMoved){
+      document.getElementById("insFrom").value = insRange.a; document.getElementById("insTo").value = insRange.b;
+      renderInsights();
+      // The click that follows pointerup (if any) is swallowed; reset afterwards so the next tap always works.
+      setTimeout(function(){ insMoved = false; }, 0);
+    }
+  }
+  document.addEventListener("pointerup", endInsDrag);
+  document.addEventListener("pointercancel", endInsDrag);
   elInsCal.addEventListener("click", function(ev){
+    if (insMoved) return; // a drag just finished
     var d = cellDate(ev.target); if (!d) return;
-    if (insMoved){ insMoved = false; return; } // a drag just finished
     if (insAnchor){ var a = insAnchor; insAnchor = null; setInsRange(a, d); }
     else { insAnchor = d; setInsRange(d, d); }
   });
@@ -1313,8 +1337,12 @@
   ["insFrom","insTo"].forEach(function(id){
     document.getElementById(id).addEventListener("change", function(){
       var f = document.getElementById("insFrom").value, to = document.getElementById("insTo").value;
-      if (!validYmd(f) || !validYmd(to)) return;
-      if (f > to){ toast("Start date must be before end date"); return; }
+      var bad = !validYmd(f) || !validYmd(to) ? "Pick both dates" : (f > to ? "Start date must be before end date" : "");
+      if (bad){
+        toast(bad);
+        if (insRange){ document.getElementById("insFrom").value = insRange.a; document.getElementById("insTo").value = insRange.b; }
+        return;
+      }
       insRange = { a: f, b: to }; insPreset = "custom"; insAnchor = null;
       insMonth = to.slice(0,7) > curYm() ? curYm() : to.slice(0,7);
       renderInsights();
@@ -1332,10 +1360,12 @@
     if (!applyInsRangeToExport()) return;
     document.getElementById("exportPreview").scrollIntoView({ behavior: "smooth", block: "start" });
   });
+  // Builds the CSV from its own list: the Score section's dates and preview stay as they were.
   document.getElementById("insExport").addEventListener("click", function(){
-    if (!applyInsRangeToExport()) return;
-    if (!rangeEntries.length){ toast("Nothing to export in this range"); return; }
-    triggerDownload(csvString(), "text/csv", "expense-log_" + startDate.value + "_to_" + endDate.value + ".csv");
+    if (!insRange) return;
+    var list = entriesInRange(insRange.a, insRange.b);
+    if (!list.length){ toast("Nothing to export in this range"); return; }
+    if (!triggerDownload(csvString(list), "text/csv", "expense-log_" + insRange.a + "_to_" + insRange.b + ".csv")){ toast("Download failed"); return; }
     toast("CSV downloaded. JSON is in the Score section.");
   });
   setPreset("month");
@@ -1758,9 +1788,7 @@
   });
   function isPlainObj(o){ return o && typeof o === "object" && !Array.isArray(o); }
   function validIsoDate(s){
-    if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
-    var d = new Date(s + "T00:00:00Z");
-    return !isNaN(d.getTime()) && d.toISOString().slice(0,10) === s;
+    return validYmd(s);
   }
   function cleanStr(v, max){ return typeof v === "string" && v.length <= max; }
   // Returns {error} or {entries, cats, names, exportedAt}. Builds fresh objects; nothing from the file is trusted as-is.
