@@ -210,6 +210,47 @@
   .budget-txt{display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:.78rem;font-weight:800;color:var(--muted)}
   .budget.over .budget-left{color:var(--danger)}
   .budget-set{background:none;border:none;font:inherit;font-size:.78rem;font-weight:800;color:var(--accent);text-decoration:underline;cursor:pointer;padding:4px 0}
+
+  /* = insights = */
+  .ins-seg{display:grid;grid-template-columns:1fr 1fr;background:var(--board);border-radius:12px;padding:3px;gap:2px;margin-bottom:12px}
+  .ins-seg button{border:none;background:transparent;border-radius:9px;padding:9px 4px;font:inherit;font-weight:800;font-size:.9rem;color:var(--muted);cursor:pointer}
+  .ins-seg button.on{background:var(--card);color:var(--accent);box-shadow:0 2px 0 var(--line)}
+  .ins-view[hidden]{display:none}
+  .donut-wrap{display:flex;justify-content:center;margin:8px 0}
+  .donut{width:200px;height:200px;max-width:100%}
+  .donut-total{font-size:11px;fill:var(--muted);font-weight:700}
+  .donut-amt{font-size:16px;fill:var(--ink);font-weight:900}
+  .ins-cmp{background:var(--board);border-radius:12px;padding:10px 12px;font-size:.88rem;font-weight:700;margin-bottom:8px}
+  .ins-cmp .up,.ins-row .dl.up{color:var(--danger)}
+  .ins-cmp .down,.ins-row .dl.down{color:var(--green)}
+  .ins-row{display:grid;grid-template-columns:14px 1fr auto auto;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:.85rem}
+  .ins-row .sw{width:12px;height:12px;border-radius:4px}
+  .ins-row .ia{font-weight:800}
+  .ins-row .dl{font-size:.72rem;font-weight:800;min-width:84px;text-align:right;color:var(--muted)}
+  .ins-presets{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+  .ins-custom{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .ins-custom[hidden]{display:none}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;user-select:none;-webkit-user-select:none}
+  .cal-dow{text-align:center;font-size:.68rem;font-weight:800;color:var(--muted);text-transform:uppercase;padding:2px 0}
+  .cal-cell{position:relative;aspect-ratio:1/1.05;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;padding:0;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+  .cal-cell.blank{border:none;background:transparent;cursor:default}
+  .cal-cell .shade{position:absolute;inset:0;background:var(--accent)}
+  .cal-cell .dn,.cal-cell .dt{position:relative;z-index:1}
+  .cal-cell .dn{font-size:.72rem;font-weight:800;padding-top:2px}
+  .cal-cell .dt{font-size:.58rem;font-weight:800;padding-bottom:3px;min-height:1em}
+  .cal-cell.heavy{color:#fff}
+  .cal-cell.today .dn{text-decoration:underline}
+  .cal-cell.inr{border-color:var(--accent-dark)}
+  .cal-cell.edge{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+  .ins-sum{background:var(--board);border:2px solid var(--wood);border-radius:14px;padding:12px;margin-top:12px}
+  .ins-sum h3{font-size:.95rem;margin-bottom:8px}
+  .ins-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .ins-stats .k{font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:800}
+  .ins-stats .v{font-size:.95rem;font-weight:900}
+  .ins-day{list-style:none;margin-top:10px}
+  .ins-day li{display:flex;gap:8px;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line);font-size:.85rem}
+  .ins-day .t{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+  .ins-empty{color:var(--muted);font-size:.88rem;text-align:center;padding:10px 0}
   /* = settings screen = */
   .gear-btn{background:var(--card);border:2px solid var(--wood);color:var(--ink);border-radius:99px;width:36px;height:34px;font-size:1rem;cursor:pointer;line-height:1}
   .gear-btn:hover{border-color:var(--accent)}
@@ -340,9 +381,59 @@
     <ul class="log" id="logList"></ul>
   </section>
 
-  <!-- 3. EXPORT REPORT -->
+  <!-- 3. INSIGHTS -->
+  <section id="sec-insights">
+    <div class="sec-head"><span class="sec-num">3</span><h2>Insights</h2></div>
+    <div class="ins-seg" role="group" aria-label="Insights view">
+      <button type="button" id="insTabCat" class="on">Categories</button>
+      <button type="button" id="insTabCal">Calendar</button>
+    </div>
+    <div class="month-title">
+      <span class="month-nav">
+        <button class="icon-btn" type="button" id="insPrev" aria-label="Previous month">‹</button>
+        <strong id="insLabel">—</strong>
+        <button class="icon-btn" type="button" id="insNext" aria-label="Next month">›</button>
+      </span>
+      <span class="month-total" id="insTotal"></span>
+    </div>
+    <div class="ins-view" id="insCatView">
+      <div class="donut-wrap" id="insDonut"></div>
+      <div class="ins-cmp" id="insCmp"></div>
+      <div id="insCatList"></div>
+    </div>
+    <div class="ins-view" id="insCalView" hidden>
+      <div class="ins-presets" role="group" aria-label="Date range">
+        <button class="log-chip" type="button" data-preset="week">This week</button>
+        <button class="log-chip" type="button" data-preset="month">This month</button>
+        <button class="log-chip" type="button" data-preset="30">Last 30 days</button>
+        <button class="log-chip" type="button" data-preset="custom">Custom</button>
+      </div>
+      <div class="ins-custom" id="insCustom" hidden>
+        <div><div class="label">From</div><input type="date" id="insFrom" class="note-input" style="margin-top:0"></div>
+        <div><div class="label">To</div><input type="date" id="insTo" class="note-input" style="margin-top:0"></div>
+      </div>
+      <div class="cal-grid" id="insCal"></div>
+      <p class="hint" id="insHint" style="margin:8px 0 0">Tap a day, then tap another to pick a range. On a mouse you can also drag.</p>
+      <div class="ins-sum" id="insSum" hidden>
+        <h3 id="insSumTitle"></h3>
+        <div class="ins-stats">
+          <div><div class="k">Total</div><div class="v" id="insSTotal"></div></div>
+          <div><div class="k">Entries</div><div class="v" id="insSCount"></div></div>
+          <div><div class="k">Average per day</div><div class="v" id="insSAvg"></div></div>
+          <div><div class="k">Top day</div><div class="v" id="insSTop"></div></div>
+        </div>
+        <div class="xp-actions">
+          <button class="btn btn-primary" id="insExport" type="button">Export this range</button>
+          <button class="btn btn-ghost" id="insSee" type="button">See entries</button>
+        </div>
+        <ul class="ins-day" id="insDayList"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. EXPORT REPORT -->
   <section id="sec-export">
-    <div class="sec-head"><span class="sec-num">3</span><h2>Export the score sheet</h2></div>
+    <div class="sec-head"><span class="sec-num">4</span><h2>Export the score sheet</h2></div>
     <p class="hint">Pick a start and end date, check the matching entries, then export.</p>
     <div class="export-grid">
       <div><div class="label">Start date</div><input type="date" id="startDate" class="note-input" style="margin-top:0"></div>
@@ -437,6 +528,7 @@
 <nav class="tabbar" aria-label="Section navigation">
   <button data-target="sec-capture" type="button"><span class="ic">🎲</span>Roll</button>
   <button data-target="sec-log" type="button"><span class="ic">♟️</span>Board</button>
+  <button data-target="sec-insights" type="button"><span class="ic">📊</span>Insights</button>
   <button data-target="sec-export" type="button"><span class="ic">📜</span>Score</button>
 </nav>
 <div class="toast" id="toast"></div>
@@ -978,7 +1070,7 @@
 
   // keep export preview in sync after log changes
   var origRenderLog = renderLog;
-  renderLog = function(){ origRenderLog(); if (!exportPreview.hidden && startDate.value && endDate.value){
+  renderLog = function(){ origRenderLog(); renderInsights(); if (!exportPreview.hidden && startDate.value && endDate.value){
     rangeEntries = entries.filter(function(e){ return e.date >= startDate.value && e.date <= endDate.value; })
                           .sort(function(a,b){ return a.date.localeCompare(b.date); });
     renderExportPreview();
@@ -990,6 +1082,261 @@
     exportPreview.hidden = true;
     toast("Reset to sample data");
   });
+
+  // --- Insights: Categories donut and Calendar heat map (read-only; uses Entry date, amount and category) ---
+  function validYmd(str){ return typeof str === "string" && /^\d{4}-\d{2}-\d{2}$/.test(str); }
+  function parseYmd(str){ var p = str.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); } // local midnight, never UTC
+  function ymOf(y, m){ return y + "-" + pad2(m+1); }
+  function shiftYm(ym, delta){ var y = +ym.slice(0,4), m = +ym.slice(5,7) - 1 + delta; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return ymOf(y, m); }
+  function daysInYm(ym){ return new Date(+ym.slice(0,4), +ym.slice(5,7), 0).getDate(); }
+  function addDaysIso(str, n){ var d = parseYmd(str); d.setDate(d.getDate() + n); return localIso(d); }
+  function round2(n){ return Math.round(n * 100) / 100; }
+  // Shared helper: { "YYYY-MM-DD": { total, count } } for a list of entries. Used by both Insights views.
+  function dayTotals(list){
+    var map = {};
+    list.forEach(function(e){
+      if (!validYmd(e.date)) return;
+      var d = map[e.date] || (map[e.date] = { total: 0, count: 0 });
+      d.total += e.amount; d.count++;
+    });
+    return map;
+  }
+  function entriesInMonth(ym){ return entries.filter(function(e){ return validYmd(e.date) && e.date.slice(0,7) === ym; }); }
+  function entriesInRange(a, b){
+    return entries.filter(function(e){ return validYmd(e.date) && e.date >= a && e.date <= b; })
+                  .sort(function(x,y){ return x.date.localeCompare(y.date) || (x.id||0) - (y.id||0); });
+  }
+  function catTotals(list){
+    var t = {};
+    list.forEach(function(e){ t[e.category] = (t[e.category] || 0) + e.amount; });
+    return t;
+  }
+  function catColor(c){ return Object.prototype.hasOwnProperty.call(CAT_COLORS, c) ? CAT_COLORS[c] : "#8a7a92"; }
+
+  var curYmNow = localIso(NOW).slice(0,7);
+  var insView = "cat", insMonth = curYmNow, insPreset = "month", insRange = null, insAnchor = null;
+  var insDragging = false, insDragStart = null, insMoved = false;
+  var elInsCal = document.getElementById("insCal");
+
+  function insTodayIso(){ return localIso(new Date()); }
+  function setPreset(p){
+    insPreset = p; insAnchor = null;
+    var today = insTodayIso(), t = parseYmd(today);
+    if (p === "week"){ var off = (t.getDay() + 6) % 7; insRange = { a: addDaysIso(today, -off), b: addDaysIso(today, 6 - off) }; }
+    else if (p === "month"){ insRange = { a: curYmNow + "-01", b: curYmNow + "-" + pad2(daysInYm(curYmNow)) }; }
+    else if (p === "30"){ insRange = { a: addDaysIso(today, -29), b: today }; }
+    else if (p === "custom"){
+      var f = document.getElementById("insFrom").value, to = document.getElementById("insTo").value;
+      if (validYmd(f) && validYmd(to) && f <= to) insRange = { a: f, b: to };
+      else if (!insRange) insRange = { a: today, b: today };
+      document.getElementById("insFrom").value = insRange.a; document.getElementById("insTo").value = insRange.b;
+    }
+    if (p !== "custom") insMonth = insRange.b.slice(0,7) > curYmNow ? curYmNow : insRange.b.slice(0,7);
+    renderInsights();
+  }
+  function renderDonut(totals, total){
+    var box = document.getElementById("insDonut");
+    box.innerHTML = "";
+    var NS = "http://www.w3.org/2000/svg", R = 70, C = 2 * Math.PI * R;
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 200 200"); svg.setAttribute("class", "donut"); svg.setAttribute("role", "img");
+    function ring(color, frac, offset){
+      var c = document.createElementNS(NS, "circle");
+      c.setAttribute("cx", 100); c.setAttribute("cy", 100); c.setAttribute("r", R); c.setAttribute("fill", "none");
+      c.setAttribute("stroke", color); c.setAttribute("stroke-width", 28);
+      c.setAttribute("stroke-dasharray", (frac * C) + " " + C);
+      c.setAttribute("stroke-dashoffset", -offset * C);
+      c.setAttribute("transform", "rotate(-90 100 100)");
+      svg.appendChild(c);
+      return c;
+    }
+    if (total <= 0){ ring("#8a7a92", 1, 0).setAttribute("opacity", ".25"); }
+    else {
+      var acc = 0;
+      Object.keys(totals).filter(function(k){ return totals[k] > 0; })
+        .sort(function(a,b){ return totals[b] - totals[a]; })
+        .forEach(function(n){ var f = totals[n] / total; ring(catColor(n), f, acc); acc += f; });
+    }
+    function txt(y, cls, str){
+      var t = document.createElementNS(NS, "text");
+      t.setAttribute("x", 100); t.setAttribute("y", y); t.setAttribute("text-anchor", "middle"); t.setAttribute("class", cls);
+      t.textContent = str; svg.appendChild(t);
+    }
+    txt(96, "donut-total", "Total"); txt(116, "donut-amt", rm(total));
+    svg.setAttribute("aria-label", "Spending by category, total " + rm(total));
+    box.appendChild(svg);
+  }
+  function deltaText(cur, prev){
+    var d = round2(cur - prev);
+    if (d === 0) return { t: "no change", c: "" };
+    var pct = prev > 0 ? " (" + (d > 0 ? "+" : "-") + Math.round(Math.abs(d) / prev * 100) + "%)" : "";
+    return { t: (d > 0 ? "+" : "-") + "RM " + Math.abs(d).toFixed(2) + pct, c: d > 0 ? "up" : "down" };
+  }
+  function renderInsCategories(){
+    var cur = entriesInMonth(insMonth), prev = entriesInMonth(shiftYm(insMonth, -1));
+    var ct = catTotals(cur), pt = catTotals(prev);
+    var total = cur.reduce(function(s,e){ return s + e.amount; }, 0), ptotal = prev.reduce(function(s,e){ return s + e.amount; }, 0);
+    renderDonut(ct, total);
+    var cmp = document.getElementById("insCmp");
+    cmp.innerHTML = "";
+    if (!cur.length && !prev.length){ cmp.textContent = "No entries this month or last month."; }
+    else {
+      var dd = deltaText(total, ptotal);
+      cmp.appendChild(document.createTextNode("vs " + monthLabel(shiftYm(insMonth, -1) + "-01") + " (" + rm(ptotal) + "): "));
+      var sp = document.createElement("span"); sp.className = dd.c; sp.textContent = dd.t; cmp.appendChild(sp);
+    }
+    var list = document.getElementById("insCatList");
+    list.innerHTML = "";
+    if (!cur.length) list.appendChild(mk("div", "ins-empty", "No entries for this month yet."));
+    var names = CATEGORIES.slice();
+    Object.keys(ct).concat(Object.keys(pt)).forEach(function(k){ if (names.indexOf(k) === -1) names.push(k); });
+    names.filter(function(n){ return (ct[n] || 0) > 0 || (pt[n] || 0) > 0; })
+      .sort(function(a,b){ return (ct[b] || 0) - (ct[a] || 0); })
+      .forEach(function(n){
+        var row = mk("div", "ins-row");
+        var sw = mk("span", "sw"); sw.style.background = catColor(n);
+        var nm = mk("span", "", catIcon(n) + " " + n + (total > 0 && ct[n] ? " · " + Math.round(ct[n] / total * 100) + "%" : ""));
+        var am = mk("span", "ia", rm(ct[n] || 0));
+        var dl = deltaText(ct[n] || 0, pt[n] || 0);
+        row.appendChild(sw); row.appendChild(nm); row.appendChild(am); row.appendChild(mk("span", "dl " + dl.c, dl.t));
+        list.appendChild(row);
+      });
+    document.getElementById("insTotal").textContent = "Total: " + rm(total);
+  }
+  function fmtShort(n){ return n >= 1000 ? (Math.round(n / 100) / 10) + "k" : (n % 1 === 0 ? String(n) : n.toFixed(n < 10 ? 2 : 0)); }
+  function renderInsCalendar(){
+    var totals = dayTotals(entriesInMonth(insMonth));
+    var max = 0, monthSum = 0;
+    Object.keys(totals).forEach(function(k){ monthSum += totals[k].total; if (totals[k].total > max) max = totals[k].total; });
+    document.getElementById("insTotal").textContent = "Total: " + rm(monthSum);
+    elInsCal.innerHTML = "";
+    ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].forEach(function(n){ elInsCal.appendChild(mk("div", "cal-dow", n)); });
+    var lead = (new Date(+insMonth.slice(0,4), +insMonth.slice(5,7) - 1, 1).getDay() + 6) % 7; // Monday first
+    for (var i = 0; i < lead; i++) elInsCal.appendChild(mk("div", "cal-cell blank"));
+    var n = daysInYm(insMonth), today = insTodayIso();
+    for (var d = 1; d <= n; d++){
+      var ds = insMonth + "-" + pad2(d), t = totals[ds];
+      var b = document.createElement("button");
+      b.type = "button"; b.setAttribute("data-date", ds);
+      var a = t && max > 0 ? 0.12 + 0.78 * (t.total / max) : 0;
+      b.className = "cal-cell" + (a > 0.5 ? " heavy" : "") + (ds === today ? " today" : "") +
+        (insRange && ds >= insRange.a && ds <= insRange.b ? " inr" : "") +
+        (insRange && (ds === insRange.a || ds === insRange.b) ? " edge" : "");
+      var sh = mk("span", "shade"); sh.style.opacity = a; b.appendChild(sh);
+      b.appendChild(mk("span", "dn", String(d)));
+      b.appendChild(mk("span", "dt", t ? fmtShort(round2(t.total)) : ""));
+      b.setAttribute("aria-label", prettyDate(ds) + (t ? ", " + rm(t.total) + ", " + t.count + (t.count === 1 ? " entry" : " entries") : ", no spending"));
+      elInsCal.appendChild(b);
+    }
+    document.getElementById("insHint").textContent = insAnchor ? "Now tap the last day of the range." : "Tap a day, then tap another to pick a range. On a mouse you can also drag.";
+    renderInsSummary();
+  }
+  function renderInsSummary(){
+    var box = document.getElementById("insSum");
+    if (!insRange){ box.hidden = true; return; }
+    var list = entriesInRange(insRange.a, insRange.b), totals = dayTotals(list);
+    var total = list.reduce(function(s,e){ return s + e.amount; }, 0);
+    var today = insTodayIso(), endEff = (insRange.b > today && insRange.a <= today) ? today : insRange.b; // don't average over future days
+    var nDays = Math.max(1, Math.round((parseYmd(endEff) - parseYmd(insRange.a)) / 86400000) + 1);
+    var top = null;
+    Object.keys(totals).forEach(function(k){ if (!top || totals[k].total > totals[top].total) top = k; });
+    box.hidden = false;
+    document.getElementById("insSumTitle").textContent = insRange.a === insRange.b ? prettyDate(insRange.a) : prettyDate(insRange.a) + " to " + prettyDate(insRange.b);
+    document.getElementById("insSTotal").textContent = rm(total);
+    document.getElementById("insSCount").textContent = String(list.length);
+    document.getElementById("insSAvg").textContent = rm(total / nDays);
+    document.getElementById("insSTop").textContent = top ? prettyDate(top) + " · " + rm(totals[top].total) : "None";
+    var ul = document.getElementById("insDayList");
+    ul.innerHTML = "";
+    if (insRange.a === insRange.b){
+      if (!list.length) ul.appendChild(mk("li", "", "No entries on this day."));
+      list.forEach(function(e){
+        var li = document.createElement("li");
+        li.appendChild(mk("span", "t", catIcon(e.category) + " " + (e.merchant || e.note || e.category)));
+        li.appendChild(mk("strong", "", rm(e.amount)));
+        ul.appendChild(li);
+      });
+    }
+  }
+  function renderInsights(){
+    document.getElementById("insTabCat").classList.toggle("on", insView === "cat");
+    document.getElementById("insTabCal").classList.toggle("on", insView === "cal");
+    document.getElementById("insCatView").hidden = insView !== "cat";
+    document.getElementById("insCalView").hidden = insView !== "cal";
+    document.getElementById("insLabel").textContent = monthLabel(insMonth + "-01");
+    document.getElementById("insNext").disabled = insMonth >= curYmNow;
+    Array.prototype.forEach.call(document.querySelectorAll("#insCalView [data-preset]"), function(b){ b.classList.toggle("on", b.getAttribute("data-preset") === insPreset); });
+    document.getElementById("insCustom").hidden = insPreset !== "custom";
+    if (insView === "cat") renderInsCategories(); else renderInsCalendar();
+  }
+  function setInsRange(a, b){
+    if (a > b){ var t = a; a = b; b = t; }
+    insRange = { a: a, b: b };
+    insPreset = "";
+    document.getElementById("insFrom").value = a; document.getElementById("insTo").value = b;
+    renderInsights();
+  }
+  function cellDate(node){
+    while (node && node !== elInsCal){ if (node.getAttribute && node.getAttribute("data-date")) return node.getAttribute("data-date"); node = node.parentNode; }
+    return null;
+  }
+  elInsCal.addEventListener("pointerdown", function(ev){
+    if (ev.pointerType !== "mouse") return; // touch keeps native scrolling; use tap, tap
+    var d = cellDate(ev.target); if (!d) return;
+    insDragging = true; insDragStart = d; insMoved = false;
+  });
+  elInsCal.addEventListener("pointerover", function(ev){
+    if (!insDragging) return;
+    var d = cellDate(ev.target);
+    if (d && d !== insDragStart){
+      insMoved = true; insPreset = ""; insAnchor = null;
+      insRange = { a: insDragStart < d ? insDragStart : d, b: insDragStart < d ? d : insDragStart };
+      renderInsights();
+    }
+  });
+  document.addEventListener("pointerup", function(){ insDragging = false; });
+  elInsCal.addEventListener("click", function(ev){
+    var d = cellDate(ev.target); if (!d) return;
+    if (insMoved){ insMoved = false; return; } // a drag just finished
+    if (insAnchor){ var a = insAnchor; insAnchor = null; setInsRange(a, d); }
+    else { insAnchor = d; setInsRange(d, d); }
+  });
+  document.getElementById("insTabCat").addEventListener("click", function(){ insView = "cat"; renderInsights(); });
+  document.getElementById("insTabCal").addEventListener("click", function(){ insView = "cal"; renderInsights(); });
+  document.getElementById("insPrev").addEventListener("click", function(){ insMonth = shiftYm(insMonth, -1); renderInsights(); });
+  document.getElementById("insNext").addEventListener("click", function(){ if (insMonth < curYmNow){ insMonth = shiftYm(insMonth, 1); renderInsights(); } });
+  Array.prototype.forEach.call(document.querySelectorAll("#insCalView [data-preset]"), function(b){
+    b.addEventListener("click", function(){ setPreset(b.getAttribute("data-preset")); });
+  });
+  ["insFrom","insTo"].forEach(function(id){
+    document.getElementById(id).addEventListener("change", function(){
+      var f = document.getElementById("insFrom").value, to = document.getElementById("insTo").value;
+      if (!validYmd(f) || !validYmd(to)) return;
+      if (f > to){ toast("Start date must be before end date"); return; }
+      insRange = { a: f, b: to }; insPreset = "custom"; insAnchor = null;
+      insMonth = to.slice(0,7) > curYmNow ? curYmNow : to.slice(0,7);
+      renderInsights();
+    });
+  });
+  // Reuse the Score section's range, preview and CSV code, filtered to the Insights range.
+  function applyInsRangeToExport(){
+    if (!insRange) return false;
+    startDate.value = insRange.a; endDate.value = insRange.b;
+    rangeEntries = entriesInRange(insRange.a, insRange.b);
+    renderExportPreview();
+    return true;
+  }
+  document.getElementById("insSee").addEventListener("click", function(){
+    if (!applyInsRangeToExport()) return;
+    document.getElementById("exportPreview").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  document.getElementById("insExport").addEventListener("click", function(){
+    if (!applyInsRangeToExport()) return;
+    if (!rangeEntries.length){ toast("Nothing to export in this range"); return; }
+    triggerDownload(csvString(), "text/csv", "expense-log_" + startDate.value + "_to_" + endDate.value + ".csv");
+    toast("CSV downloaded. JSON is in the Score section.");
+  });
+  setPreset("month");
 
   // --- tab bar ---
   var tabButtons = Array.prototype.slice.call(document.querySelectorAll(".tabbar button"));
@@ -1006,7 +1353,7 @@
       obs.forEach(function(o){ if (o.isIntersecting) current = o.target.id; });
       tabButtons.forEach(function(b){ b.classList.toggle("active", b.dataset.target === current); });
     }, { rootMargin: "-30% 0px -55% 0px" });
-    ["sec-capture","sec-log","sec-export"].forEach(function(id){ io.observe(document.getElementById(id)); });
+    ["sec-capture","sec-log","sec-insights","sec-export"].forEach(function(id){ io.observe(document.getElementById(id)); });
   } else {
     tabButtons[0].classList.add("active");
   }
