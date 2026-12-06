@@ -24,6 +24,10 @@ _Avoid_: Sync, import
 The hosted temporary holding place for captured Wallet Transactions until the app pulls them.
 _Avoid_: Queue, server, backend
 
+**Merchant name**:
+The name shown for an Entry's seller. For a Wallet Transaction it starts as the name Apple Pay sent (the _Apple Pay name_) and the user may rename it before confirming or later in the log. A rename can be remembered for the next Wallet Transaction with the same Apple Pay name.
+_Avoid_: Title, display name, payee
+
 **Pending Entry**:
 A captured item the user has not yet confirmed. It becomes an Entry on confirmation.
 _Avoid_: Draft, unconfirmed expense

@@ -161,6 +161,12 @@
   .inbox-controls select,.inbox-controls input{border:2px solid var(--line);border-radius:9px;padding:7px 9px;font:inherit;background:var(--card);color:var(--ink);min-width:0}
   .inbox-controls input{width:130px}
   .inbox-empty{color:var(--muted);font-size:.9rem;padding:6px 0}
+  .inbox-top input.merchant-name{flex:1;min-width:0;border:2px solid var(--line);border-radius:9px;padding:7px 9px;font:inherit;font-weight:800;background:var(--card);color:var(--ink)}
+  .inbox-top input.merchant-name:focus{border-color:var(--accent);outline:none}
+  .inbox-orig[hidden]{display:none}
+  .inbox-orig{display:flex;gap:10px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:.82rem}
+  .inbox-orig button{background:none;border:none;color:var(--accent);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:0}
+  .inbox-orig label{display:flex;gap:5px;align-items:center;cursor:pointer}
   .badge{position:absolute;top:0;right:calc(50% - 26px);min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--danger);color:#fff;font-size:.7rem;font-weight:800;line-height:18px;text-align:center}
   .tabbar button{position:relative}
   .sync-settings{margin-top:22px;font-size:.85rem;color:var(--muted)}
@@ -459,14 +465,18 @@
       '<input type="number" step="0.01" min="0" value="'+e.amount.toFixed(2)+'" style="width:100px">' +
       '<select class="cat"></select>' +
       '<input placeholder="Note" value="'+(e.note||"").replace(/"/g,"&quot;")+'" style="flex:1;min-width:120px">' +
+      '<input class="merchant-edit" placeholder="Merchant" maxlength="100" style="flex-basis:100%">' +
       '<button class="btn btn-ok" type="button">Save</button>';
     var sel = row.querySelector("select.cat");
     CATEGORIES.forEach(function(c){ var o=document.createElement("option"); o.value=o.textContent=c; sel.appendChild(o); });
     sel.value = e.category;
+    var merchEl = row.querySelector(".merchant-edit");
+    merchEl.value = e.merchant || "";
     row.querySelector(".btn-ok").addEventListener("click", function(){
       var d = row.children[0].value, a = parseFloat(row.children[1].value);
       if (!d || isNaN(a) || a <= 0){ toast("Enter a valid date and amount"); return; }
       e.date = d; e.amount = a; e.category = sel.value; e.note = row.children[3].value.trim();
+      if (merchEl.value.trim()) e.merchant = merchEl.value.trim();
       saveEntries(); renderLog(); renderExportPreview();
       toast("Entry updated");
     });
@@ -702,7 +712,7 @@
 
   // --- Apple Pay Inbox: pull captured Wallet Transactions as Pending Entries ---
   // Pull order matters: save locally first, then acknowledge, so a failure never loses a capture.
-  var SYNC_KEY = "r2e.sync.v1", INBOX_KEY = "r2e.inbox.v1", SEEN_KEY = "r2e.seen.v1", MERCHANT_CAT_KEY = "r2e.merchantcat.v1";
+  var SYNC_KEY = "r2e.sync.v1", INBOX_KEY = "r2e.inbox.v1", SEEN_KEY = "r2e.seen.v1", MERCHANT_CAT_KEY = "r2e.merchantcat.v1", MERCHANT_NAME_KEY = "r2e.merchantname.v1";
   function readStore(key, fallback){
     try { var raw = localStorage.getItem(key); if (raw){ var v = JSON.parse(raw); if (v && typeof v === "object") return v; } } catch(err){}
     return fallback;
@@ -725,6 +735,7 @@
   var seen = readStore(SEEN_KEY, []);
   if (!Array.isArray(seen)) seen = [];
   var merchantCats = readStore(MERCHANT_CAT_KEY, {});
+  var merchantNames = readStore(MERCHANT_NAME_KEY, {});
 
   function merchantKey(name){ return "m:" + name.toLowerCase(); }
   function guessCategory(merchant){
@@ -734,6 +745,21 @@
   function rememberCategory(merchant, category){
     merchantCats[merchantKey(merchant)] = category;
     writeStore(MERCHANT_CAT_KEY, merchantCats);
+  }
+  // Remembered renames: the original Apple Pay name (matched case-insensitively) maps to the name the user chose.
+  function rememberedName(merchant){
+    var n = Object.prototype.hasOwnProperty.call(merchantNames, merchantKey(merchant)) ? merchantNames[merchantKey(merchant)] : null;
+    return (typeof n === "string" && n.trim()) ? n : null;
+  }
+  function rememberName(merchant, name){
+    merchantNames[merchantKey(merchant)] = name;
+    writeStore(MERCHANT_NAME_KEY, merchantNames);
+  }
+  function forgetName(merchant){
+    if (Object.prototype.hasOwnProperty.call(merchantNames, merchantKey(merchant))){
+      delete merchantNames[merchantKey(merchant)];
+      writeStore(MERCHANT_NAME_KEY, merchantNames);
+    }
   }
   function markSeen(key){
     seen.push(key);
@@ -778,8 +804,10 @@
 
       var top = document.createElement("div");
       top.className = "inbox-top";
-      var name = document.createElement("strong");
-      name.textContent = p.merchant;
+      var name = document.createElement("input");
+      name.type = "text"; name.className = "merchant-name"; name.maxLength = 100;
+      name.setAttribute("aria-label", "Merchant name");
+      name.value = typeof p.name === "string" ? p.name : (rememberedName(p.merchant) || p.merchant);
       var amt = document.createElement("span");
       amt.className = "amt-e";
       amt.textContent = foreign ? p.currency + " " + p.amount.toFixed(2) : rm(p.amount);
@@ -790,6 +818,28 @@
       var when = new Date(p.timestamp);
       meta.textContent = prettyDate(localIso(when)) + " " + when.toLocaleTimeString("en-MY",{hour:"2-digit",minute:"2-digit"}) +
         (p.card ? " \u00b7 " + p.card : "") + (foreign ? " \u00b7 foreign currency: enter the RM amount" : "");
+
+      var orig = document.createElement("div");
+      orig.className = "inbox-orig";
+      var origTxt = document.createElement("span");
+      origTxt.textContent = "Apple Pay name: " + p.merchant;
+      var resetBtn = document.createElement("button");
+      resetBtn.type = "button"; resetBtn.textContent = "Reset";
+      var remLabel = document.createElement("label");
+      var remBox = document.createElement("input");
+      remBox.type = "checkbox"; remBox.checked = true;
+      remLabel.appendChild(remBox);
+      remLabel.appendChild(document.createTextNode("Remember this name"));
+      orig.appendChild(origTxt); orig.appendChild(resetBtn); orig.appendChild(remLabel);
+      function chosenName(){ return name.value.trim() || p.merchant; }
+      function syncOrig(){ orig.hidden = chosenName() === p.merchant; }
+      name.addEventListener("input", function(){ p.name = name.value; syncOrig(); });
+      name.addEventListener("change", function(){ saveInbox(); });
+      resetBtn.addEventListener("click", function(){
+        name.value = p.merchant; p.name = p.merchant; forgetName(p.merchant);
+        saveInbox(); syncOrig();
+      });
+      syncOrig();
 
       var controls = document.createElement("div");
       controls.className = "inbox-controls";
@@ -819,10 +869,12 @@
         var cat = validCategory(sel.value) ? sel.value : "Other";
         entries.push({
           id: nextId++, date: localIso(new Date(p.timestamp)), category: cat, amount: amount,
-          merchant: p.merchant, source: "wallet",
+          merchant: chosenName(), source: "wallet",
           note: "Apple Pay" + (p.card ? " \u00b7 " + p.card : "") + (foreign ? " (" + p.currency + " " + p.amount.toFixed(2) + ")" : "")
         });
         rememberCategory(p.merchant, cat);
+        if (chosenName() === p.merchant) forgetName(p.merchant);
+        else if (remBox.checked) rememberName(p.merchant, chosenName());
         inbox = inbox.filter(function(x){ return x.key !== p.key; });
         markSeen(p.key);
         saveEntries(); saveInbox();
@@ -836,7 +888,7 @@
         toast("Dismissed");
       });
 
-      wrap.appendChild(top); wrap.appendChild(meta); wrap.appendChild(controls);
+      wrap.appendChild(top); wrap.appendChild(orig); wrap.appendChild(meta); wrap.appendChild(controls);
       inboxListEl.appendChild(wrap);
     });
   }
