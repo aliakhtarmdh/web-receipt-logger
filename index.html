@@ -568,9 +568,14 @@
     y += Math.floor(m/12); m = ((m % 12) + 12) % 12;
     return y + "-" + (m < 9 ? "0" : "") + (m+1);
   }
+  // Jump the log to the month of a just-added Entry so it is visible.
+  function showMonthOf(dateStr){
+    if (typeof dateStr === "string" && /^\d{4}-\d{2}/.test(dateStr)) viewMonth = dateStr.slice(0,7);
+  }
   function renderLogChips(){
     var box = document.getElementById("logChips");
     if (logCat && CATEGORIES.indexOf(logCat) === -1) logCat = ""; // chip was renamed or removed in Settings
+    var keepScroll = box.scrollLeft; // rebuilding the chips must not snap the row back to the start
     box.innerHTML = "";
     ["All"].concat(CATEGORIES).forEach(function(c){
       var b = document.createElement("button");
@@ -580,6 +585,7 @@
       b.addEventListener("click", function(){ logCat = c === "All" ? "" : c; renderLog(); });
       box.appendChild(b);
     });
+    box.scrollLeft = keepScroll;
   }
   function renderLog(){
     renderBoard();
@@ -803,6 +809,7 @@
       note: pending.note || "Receipt at " + pending.merchant,
       merchant: pending.merchant, items: items
     });
+    showMonthOf(pending.date);
     saveEntries();
     pending = null;
     document.getElementById("extractCard").hidden = true;
@@ -1152,6 +1159,7 @@
           merchant: chosenName(), source: "wallet",
           note: "Apple Pay" + (p.card ? " \u00b7 " + p.card : "") + (foreign ? " (" + p.currency + " " + p.amount.toFixed(2) + ")" : "")
         });
+        showMonthOf(entries[entries.length-1].date);
         rememberCategory(p.merchant, cat);
         if (chosenName() === p.merchant) forgetName(p.merchant);
         else if (remBox.checked) rememberName(p.merchant, chosenName());
@@ -1376,6 +1384,7 @@
     catch(err){ toast("Restore failed: storage unavailable"); return; }
     entries = base;
     nextId = maxId + 1;
+    viewMonth = localIso(NOW).slice(0,7);
     var names = mode === "merge" ? readMapRaw(MERCHANT_NAME_KEY) : {};
     Object.keys(r.names).forEach(function(k){ names[k] = r.names[k]; });
     writeStore(MERCHANT_NAME_KEY, names);
