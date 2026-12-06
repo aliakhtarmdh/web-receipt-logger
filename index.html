@@ -127,6 +127,16 @@
   .edit-row input,.edit-row select{border:2px solid var(--line);border-radius:9px;padding:7px 9px;font:inherit;background:var(--bg);color:var(--ink)}
   .btn-ok{background:var(--green);color:#fff;border-bottom:3px solid #2c5c39}
   .empty-log{color:var(--muted);text-align:center;padding:20px}
+  /* = log month switch and search = */
+  .month-nav{display:flex;align-items:center;gap:8px}
+  .month-nav .icon-btn{padding:3px 11px;font-size:1rem;line-height:1.2}
+  .month-nav .icon-btn:disabled{opacity:.35;cursor:default}
+  .log-search{width:100%;border:2px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;background:var(--bg);color:var(--ink);margin-bottom:8px}
+  .log-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:4px;scrollbar-width:none}
+  .log-chips::-webkit-scrollbar{display:none}
+  .log-chip{flex:none;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 11px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;white-space:nowrap}
+  .log-chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .log-day{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;padding:12px 4px 2px}
 
   /* = export = */
   .export-grid{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
@@ -236,9 +246,16 @@
       <span class="days" id="boardDays"></span>
     </div>
     <div class="month-title" style="margin-top:14px">
-      <strong id="monthLabel">—</strong>
+      <span class="month-nav">
+        <button class="icon-btn" type="button" id="monthPrev" aria-label="Previous month">‹</button>
+        <strong id="monthLabel">—</strong>
+        <button class="icon-btn" type="button" id="monthNext" aria-label="Next month">›</button>
+      </span>
       <span class="month-total" id="monthTotal"></span>
     </div>
+    <!-- log search and filter -->
+    <input type="search" class="log-search" id="logSearch" placeholder="Search merchant or note" aria-label="Search entries">
+    <div class="log-chips" id="logChips"></div>
     <ul class="log" id="logList"></ul>
   </section>
 
@@ -386,19 +403,61 @@
 
   // --- Section 2: log list ---
   var logList = document.getElementById("logList");
+  // log view state (not persisted): month shown, search text, category chip
+  var viewMonth = iso(NOW).slice(0,7), logQuery = "", logCat = "";
+  function shiftMonth(ym, delta){
+    var y = parseInt(ym.slice(0,4),10), m = parseInt(ym.slice(5,7),10) - 1 + delta;
+    y += Math.floor(m/12); m = ((m % 12) + 12) % 12;
+    return y + "-" + (m < 9 ? "0" : "") + (m+1);
+  }
+  function renderLogChips(){
+    var box = document.getElementById("logChips");
+    box.innerHTML = "";
+    ["All"].concat(CATEGORIES).forEach(function(c){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "log-chip" + ((c === "All" ? !logCat : logCat === c) ? " on" : "");
+      b.textContent = c === "All" ? "All" : catIcon(c) + " " + c;
+      b.addEventListener("click", function(){ logCat = c === "All" ? "" : c; renderLog(); });
+      box.appendChild(b);
+    });
+  }
   function renderLog(){
     renderBoard();
-    var monthEntries = entries.filter(function(e){ return thisMonth(e.date); })
-                               .sort(function(a,b){ return b.date.localeCompare(a.date) || b.id-a.id; });
-    document.getElementById("monthLabel").textContent = "Entries for " + monthLabel(iso(NOW));
+    renderLogChips();
+    var searching = !!(logQuery || logCat);
+    var q = logQuery.toLowerCase();
+    var monthEntries = entries.filter(function(e){
+      if (!searching) return e.date.slice(0,7) === viewMonth;
+      if (logCat && e.category !== logCat) return false;
+      if (q && ((e.merchant || "") + " " + (e.note || "")).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    }).sort(function(a,b){ return b.date.localeCompare(a.date) || b.id-a.id; });
+    var curYm = iso(NOW).slice(0,7);
+    document.getElementById("monthLabel").textContent = searching ? "Results across all months" : "Entries for " + monthLabel(viewMonth + "-01");
+    document.getElementById("monthPrev").disabled = searching;
+    document.getElementById("monthNext").disabled = searching || viewMonth >= curYm;
     var total = monthEntries.reduce(function(s,e){ return s + e.amount; },0);
-    document.getElementById("monthTotal").textContent = "Total: " + rm(total);
+    document.getElementById("monthTotal").textContent = (searching ? monthEntries.length + " found · " : "") + "Total: " + rm(total);
     logList.innerHTML = "";
     if (!monthEntries.length){
-      logList.innerHTML = '<li class="empty-log">No entries for this month yet — roll the dice above.</li>';
+      var emptyLi = document.createElement("li");
+      emptyLi.className = "empty-log";
+      emptyLi.textContent = searching ? "No entries match — try a different word or clear the filter."
+        : viewMonth === curYm ? "No entries for this month yet — roll the dice above."
+        : "No entries for this month — the pawn sat this one out.";
+      logList.appendChild(emptyLi);
       return;
     }
+    var lastDay = "";
     monthEntries.forEach(function(e){
+      if (searching && e.date !== lastDay){
+        lastDay = e.date;
+        var dh = document.createElement("li");
+        dh.className = "log-day";
+        dh.textContent = new Date(e.date + "T00:00:00").toLocaleDateString("en-MY",{day:"numeric",month:"short",year:"numeric"});
+        logList.appendChild(dh);
+      }
       var li = document.createElement("li");
       li.className = "entry";
       li.innerHTML =
@@ -430,6 +489,11 @@
       logList.appendChild(li);
     });
   }
+  document.getElementById("monthPrev").addEventListener("click", function(){ viewMonth = shiftMonth(viewMonth, -1); renderLog(); });
+  document.getElementById("monthNext").addEventListener("click", function(){
+    if (viewMonth < iso(NOW).slice(0,7)){ viewMonth = shiftMonth(viewMonth, 1); renderLog(); }
+  });
+  document.getElementById("logSearch").addEventListener("input", function(){ logQuery = this.value.trim(); renderLog(); });
   function toggleItemDetail(li, e){
     var existing = li.querySelector(".items-detail");
     if (existing){ existing.remove(); return; }
