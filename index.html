@@ -196,6 +196,7 @@
   .restore-confirm{margin-top:12px;padding:12px;border:2px solid var(--danger);border-radius:12px}
   .restore-confirm p{color:var(--ink);margin-bottom:6px}
   .restore-confirm[hidden]{display:none}
+  .restore-confirm .restore-warn{display:block;color:var(--danger);font-weight:900;margin-bottom:6px}
   .sync-settings{margin-top:22px;font-size:.85rem;color:var(--muted)}
   .sync-settings summary{cursor:pointer;font-weight:700}
   .sync-settings .note-input{margin-top:8px}
@@ -892,21 +893,31 @@
       })
     }, null, 2);
   }
+  // Returns true when the download was started. The object URL is released after 2s so the browser has time to read it.
   function triggerDownload(content, mime, filename){
-    var blob = new Blob([content], {type: mime});
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = filename;
-    document.body.appendChild(a); a.click(); a.remove();
+    var url = null;
+    try {
+      var blob = new Blob([content], {type: mime});
+      var a = document.createElement("a");
+      url = URL.createObjectURL(blob);
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+    } catch(err){
+      if (url) { try { URL.revokeObjectURL(url); } catch(e2){} }
+      return false;
+    }
+    setTimeout(function(){ try { URL.revokeObjectURL(url); } catch(err){} }, 2000);
+    return true;
   }
   document.getElementById("csvBtn").addEventListener("click", function(){
     if (!rangeEntries.length){ toast("Nothing to export in this range"); return; }
-    triggerDownload(csvString(), "text/csv", "expense-log_" + startDate.value + "_to_" + endDate.value + ".csv");
+    if (!triggerDownload(csvString(), "text/csv", "expense-log_" + startDate.value + "_to_" + endDate.value + ".csv")){ toast("Download failed — use Copy instead"); return; }
     toast("CSV downloaded — also shown on screen above");
   });
   document.getElementById("jsonBtn").addEventListener("click", function(){
     if (!rangeEntries.length){ toast("Nothing to export in this range"); return; }
-    triggerDownload(jsonExport(), "application/json", "expense-log_" + startDate.value + "_to_" + endDate.value + ".json");
+    if (!triggerDownload(jsonExport(), "application/json", "expense-log_" + startDate.value + "_to_" + endDate.value + ".json")){ toast("Download failed — use CSV export"); return; }
     toast("JSON downloaded — also shown on screen above");
   });
   document.getElementById("copyBtn").addEventListener("click", function(){
@@ -1315,7 +1326,10 @@
       merchantCategories: merchantCats,
       merchantNames: readMapRaw(MERCHANT_NAME_KEY)
     };
-    triggerDownload(JSON.stringify(data, null, 2), "application/json", "expense-log-backup_" + localIso(now) + ".json");
+    if (!triggerDownload(JSON.stringify(data, null, 2), "application/json", "expense-log-backup_" + localIso(now) + ".json")){
+      toast("Backup failed: the download could not start");
+      return;
+    }
     try { localStorage.setItem(LAST_BACKUP_KEY, now.toISOString()); } catch(err){}
     renderLastBackup();
     toast("Backup downloaded (" + entries.length + (entries.length === 1 ? " entry)" : " entries)"));
@@ -1394,43 +1408,57 @@
       var r = parseBackup(String(reader.result));
       if (r.error){ toast("Restore failed: " + r.error); return; }
       restoreStaged = r;
-      document.getElementById("restoreMsg").textContent =
+      var msgEl = document.getElementById("restoreMsg");
+      msgEl.textContent = "";
+      if (r.entries.length === 0 || r.entries.length < entries.length){
+        var warn = document.createElement("span");
+        warn.className = "restore-warn";
+        warn.textContent = r.entries.length === 0
+          ? "WARNING: this backup is EMPTY. Replace would ERASE all " + entries.length + (entries.length === 1 ? " entry" : " entries") + " in your log."
+          : "WARNING: this backup has FEWER entries (" + r.entries.length + ") than your current log (" + entries.length + "). Replace would PERMANENTLY DELETE " + (entries.length - r.entries.length) + " of your entries. Choose Merge to keep them.";
+        msgEl.appendChild(warn);
+      }
+      msgEl.appendChild(document.createTextNode(
         "Backup from " + fmtBackupDate(r.exportedAt) + " has " + r.entries.length + (r.entries.length === 1 ? " entry" : " entries") +
         ". Replace will swap your current " + entries.length + (entries.length === 1 ? " entry" : " entries") +
-        " for these. Merge keeps yours and adds the ones you do not have.";
+        " for these. Merge keeps yours and adds the ones you do not have."));
       restoreConfirmEl.hidden = false;
     };
     reader.onerror = function(){ toast("Restore failed: could not read the file"); };
     reader.readAsText(f);
     restoreFileEl.value = "";
   });
-  function entrySig(e){ return e.date + "|" + e.amount + "|" + e.category + "|" + (e.note || ""); }
+  function entrySig(e){ return e.date + "|" + e.amount + "|" + e.category + "|" + (e.merchant || "") + "|" + (e.note || ""); }
   function applyRestore(mode){
     var r = restoreStaged;
     if (!r) return;
     var base = mode === "merge" ? entries.slice() : [];
-    var sigs = {}, added = 0;
-    base.forEach(function(e){ sigs[entrySig(e)] = true; });
+    // Count-based merge: each Entry you already have cancels out one identical Entry from the backup, so real duplicates survive.
+    var have = Object.create(null), added = 0;
+    base.forEach(function(e){ var g = entrySig(e); have[g] = (have[g] || 0) + 1; });
     var maxId = base.reduce(function(m,e){ return Math.max(m, e.id||0); }, 0);
     r.entries.forEach(function(e){
-      if (mode === "merge" && sigs[entrySig(e)]) return;
+      if (mode === "merge"){
+        var g = entrySig(e);
+        if (have[g] > 0){ have[g]--; return; }
+      }
       e.id = ++maxId; base.push(e); added++;
     });
     try { localStorage.setItem(STORE_KEY, JSON.stringify(base)); }
-    catch(err){ toast("Restore failed: storage unavailable"); return; }
+    catch(err){ toast("Restore failed: storage unavailable. Nothing was changed."); return; }
     entries = base;
     nextId = maxId + 1;
     viewMonth = localIso(NOW).slice(0,7);
     var names = mode === "merge" ? readMapRaw(MERCHANT_NAME_KEY) : {};
     Object.keys(r.names).forEach(function(k){ names[k] = r.names[k]; });
-    writeStore(MERCHANT_NAME_KEY, names);
     Object.keys(merchantNames).forEach(function(k){ delete merchantNames[k]; });
     Object.keys(names).forEach(function(k){ merchantNames[k] = names[k]; });
     if (mode !== "merge") Object.keys(merchantCats).forEach(function(k){ delete merchantCats[k]; });
     Object.keys(r.cats).forEach(function(k){ merchantCats[k] = r.cats[k]; });
-    writeStore(MERCHANT_CAT_KEY, merchantCats);
+    var mapsOk = writeStore(MERCHANT_NAME_KEY, names) && writeStore(MERCHANT_CAT_KEY, merchantCats);
     hideRestoreConfirm();
     renderBoard(); renderLog(); if (!exportPreview.hidden) renderExportPreview(); renderInbox();
+    if (!mapsOk){ toast("Entries restored, but remembered names and categories could not be saved"); return; }
     toast(mode === "merge" ? "Merged: " + added + " new " + (added === 1 ? "entry" : "entries") : "Restored " + entries.length + (entries.length === 1 ? " entry" : " entries"));
   }
   document.getElementById("restoreReplace").addEventListener("click", function(){ applyRestore("replace"); });
