@@ -587,12 +587,14 @@
     settings.categories.forEach(function(c){ CATEGORIES.push(c.name); CAT_ICONS[c.name] = c.emoji; CAT_COLORS[c.name] = c.color; });
   }
   syncCategoryMaps();
-  var NOW = new Date();
+  // One clock: "today" is read fresh on every call, so a PWA left open across midnight or a month end stays correct.
+  function today(){ return new Date(); }
+  function curYm(){ return localIso(today()).slice(0,7); }
   // Local calendar date (YYYY-MM-DD). toISOString would give the UTC date, which is wrong near midnight in UTC+8.
   function pad2(n){ return (n < 10 ? "0" : "") + n; }
   function localIso(d){ return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate()); }
   function rm(n){ return "RM " + n.toFixed(2); }
-  function todayOffset(days){ var d=new Date(NOW); d.setDate(d.getDate()+days); return localIso(d); }
+  function todayOffset(days){ var d=today(); d.setDate(d.getDate()+days); return localIso(d); }
 
   // --- state (persisted as JSON in localStorage on this device) ---
   var STORE_KEY = "r2e.entries.v1";
@@ -641,7 +643,7 @@
   }
   function monthLabel(dstr){ return new Date(dstr + "T00:00:00").toLocaleDateString("en-MY",{month:"long",year:"numeric"}); }
   function prettyDate(dstr){ return new Date(dstr+"T00:00:00").toLocaleDateString("en-MY",{day:"numeric",month:"short"}); }
-  function thisMonth(dstr){ return dstr.slice(0,7) === localIso(NOW).slice(0,7); }
+  function thisMonth(dstr){ return dstr.slice(0,7) === curYm(); }
 
   var xCat = document.getElementById("xCat");
   CATEGORIES.forEach(function(c){ var o=document.createElement("option"); o.value=o.textContent=c; xCat.appendChild(o); });
@@ -657,7 +659,7 @@
         if (!cur || e.amount > (cur.amt||0)) days[e.date] = { icon: catIcon(e.category), amt: e.amount };
       }
     });
-    var t = new Date(NOW);
+    var t = today();
     var dom = t.getDate();
     var dim = new Date(t.getFullYear(), t.getMonth()+1, 0).getDate();
     var start = Math.max(1, dom - 2);
@@ -697,7 +699,7 @@
     var b = settings.budget;
     box.hidden = b === null; prompt.hidden = b !== null;
     if (b === null) return;
-    var n = new Date(), ym = localIso(n).slice(0,7), spent = 0;
+    var n = today(), ym = localIso(n).slice(0,7), spent = 0;
     entries.forEach(function(e){ if (typeof e.date === "string" && e.date.slice(0,7) === ym) spent += e.amount; });
     spent = Math.round(spent * 100) / 100;
     var dim = new Date(n.getFullYear(), n.getMonth()+1, 0).getDate();
@@ -714,7 +716,7 @@
   // --- Section 2: log list ---
   var logList = document.getElementById("logList");
   // log view state (not persisted): month shown, search text, category chip
-  var viewMonth = localIso(NOW).slice(0,7), logQuery = "", logCat = "";
+  var viewMonth = curYm(), logQuery = "", logCat = "";
   function shiftMonth(ym, delta){
     var y = parseInt(ym.slice(0,4),10), m = parseInt(ym.slice(5,7),10) - 1 + delta;
     y += Math.floor(m/12); m = ((m % 12) + 12) % 12;
@@ -750,10 +752,10 @@
       if (q && ((e.merchant || "") + " " + (e.note || "")).toLowerCase().indexOf(q) < 0) return false;
       return true;
     }).sort(function(a,b){ return b.date.localeCompare(a.date) || b.id-a.id; });
-    var curYm = localIso(NOW).slice(0,7);
+    var cym = curYm();
     document.getElementById("monthLabel").textContent = searching ? "Results across all months" : "Entries for " + monthLabel(viewMonth + "-01");
     document.getElementById("monthPrev").disabled = searching;
-    document.getElementById("monthNext").disabled = searching || viewMonth >= curYm;
+    document.getElementById("monthNext").disabled = searching || viewMonth >= cym;
     var total = monthEntries.reduce(function(s,e){ return s + e.amount; },0);
     document.getElementById("monthTotal").textContent = (searching ? monthEntries.length + " found · " : "") + "Total: " + rm(total);
     logList.innerHTML = "";
@@ -761,7 +763,7 @@
       var emptyLi = document.createElement("li");
       emptyLi.className = "empty-log";
       emptyLi.textContent = searching ? "No entries match — try a different word or clear the filter."
-        : viewMonth === curYm ? "No entries for this month yet — roll the dice above."
+        : viewMonth === cym ? "No entries for this month yet — roll the dice above."
         : "No entries for this month — the pawn sat this one out.";
       logList.appendChild(emptyLi);
       return;
@@ -809,7 +811,7 @@
   }
   document.getElementById("monthPrev").addEventListener("click", function(){ viewMonth = shiftMonth(viewMonth, -1); renderLog(); });
   document.getElementById("monthNext").addEventListener("click", function(){
-    if (viewMonth < localIso(NOW).slice(0,7)){ viewMonth = shiftMonth(viewMonth, 1); renderLog(); }
+    if (viewMonth < curYm()){ viewMonth = shiftMonth(viewMonth, 1); renderLog(); }
   });
   document.getElementById("logSearch").addEventListener("input", function(){ logQuery = this.value.trim(); renderLog(); });
   function toggleItemDetail(li, e){
@@ -895,10 +897,10 @@
       return { name: it.name, qty: it.qty, price: p };
     });
     var pickCat = validCategory(pick.category) ? pick.category : "Other";
-    pending = { date: localIso(NOW), merchant: pick.merchant, category: pickCat, items: items, note: "" };
+    pending = { date: localIso(today()), merchant: pick.merchant, category: pickCat, items: items, note: "" };
     document.getElementById("xMerchant").textContent = pick.merchant;
     xCat.value = pickCat;
-    document.getElementById("xDate").textContent = prettyDate(pending.date) + " " + new Date().toLocaleTimeString("en-MY",{hour:"2-digit",minute:"2-digit"});
+    document.getElementById("xDate").textContent = prettyDate(pending.date) + " " + today().toLocaleTimeString("en-MY",{hour:"2-digit",minute:"2-digit"});
     document.getElementById("xNote").value = "";
     renderPendingItems();
     document.getElementById("extractCard").hidden = false;
@@ -976,7 +978,7 @@
   var startDate = document.getElementById("startDate");
   var endDate = document.getElementById("endDate");
   startDate.value = todayOffset(-30);
-  endDate.value = localIso(NOW);
+  endDate.value = localIso(today());
   var exportPreview = document.getElementById("exportPreview");
   document.getElementById("applyRangeBtn").addEventListener("click", function(){
     if (!startDate.value || !endDate.value){ toast("Pick both a start and end date"); return; }
@@ -1113,17 +1115,16 @@
   }
   function catColor(c){ return Object.prototype.hasOwnProperty.call(CAT_COLORS, c) ? CAT_COLORS[c] : "#8a7a92"; }
 
-  var curYmNow = localIso(NOW).slice(0,7);
-  var insView = "cat", insMonth = curYmNow, insPreset = "month", insRange = null, insAnchor = null;
+  var insView = "cat", insMonth = curYm(), insPreset = "month", insRange = null, insAnchor = null;
   var insDragging = false, insDragStart = null, insMoved = false;
   var elInsCal = document.getElementById("insCal");
 
-  function insTodayIso(){ return localIso(new Date()); }
+  function insTodayIso(){ return localIso(today()); }
   function setPreset(p){
     insPreset = p; insAnchor = null;
     var today = insTodayIso(), t = parseYmd(today);
     if (p === "week"){ var off = (t.getDay() + 6) % 7; insRange = { a: addDaysIso(today, -off), b: addDaysIso(today, 6 - off) }; }
-    else if (p === "month"){ insRange = { a: curYmNow + "-01", b: curYmNow + "-" + pad2(daysInYm(curYmNow)) }; }
+    else if (p === "month"){ var cy = curYm(); insRange = { a: cy + "-01", b: cy + "-" + pad2(daysInYm(cy)) }; }
     else if (p === "30"){ insRange = { a: addDaysIso(today, -29), b: today }; }
     else if (p === "custom"){
       var f = document.getElementById("insFrom").value, to = document.getElementById("insTo").value;
@@ -1131,7 +1132,7 @@
       else if (!insRange) insRange = { a: today, b: today };
       document.getElementById("insFrom").value = insRange.a; document.getElementById("insTo").value = insRange.b;
     }
-    if (p !== "custom") insMonth = insRange.b.slice(0,7) > curYmNow ? curYmNow : insRange.b.slice(0,7);
+    if (p !== "custom") insMonth = insRange.b.slice(0,7) > curYm() ? curYm() : insRange.b.slice(0,7);
     renderInsights();
   }
   function renderDonut(totals, total){
@@ -1264,7 +1265,7 @@
     document.getElementById("insCatView").hidden = insView !== "cat";
     document.getElementById("insCalView").hidden = insView !== "cal";
     document.getElementById("insLabel").textContent = monthLabel(insMonth + "-01");
-    document.getElementById("insNext").disabled = insMonth >= curYmNow;
+    document.getElementById("insNext").disabled = insMonth >= curYm();
     Array.prototype.forEach.call(document.querySelectorAll("#insCalView [data-preset]"), function(b){ b.classList.toggle("on", b.getAttribute("data-preset") === insPreset); });
     document.getElementById("insCustom").hidden = insPreset !== "custom";
     if (insView === "cat") renderInsCategories(); else renderInsCalendar();
@@ -1304,7 +1305,7 @@
   document.getElementById("insTabCat").addEventListener("click", function(){ insView = "cat"; renderInsights(); });
   document.getElementById("insTabCal").addEventListener("click", function(){ insView = "cal"; renderInsights(); });
   document.getElementById("insPrev").addEventListener("click", function(){ insMonth = shiftYm(insMonth, -1); renderInsights(); });
-  document.getElementById("insNext").addEventListener("click", function(){ if (insMonth < curYmNow){ insMonth = shiftYm(insMonth, 1); renderInsights(); } });
+  document.getElementById("insNext").addEventListener("click", function(){ if (insMonth < curYm()){ insMonth = shiftYm(insMonth, 1); renderInsights(); } });
   Array.prototype.forEach.call(document.querySelectorAll("#insCalView [data-preset]"), function(b){
     b.addEventListener("click", function(){ setPreset(b.getAttribute("data-preset")); });
   });
@@ -1314,7 +1315,7 @@
       if (!validYmd(f) || !validYmd(to)) return;
       if (f > to){ toast("Start date must be before end date"); return; }
       insRange = { a: f, b: to }; insPreset = "custom"; insAnchor = null;
-      insMonth = to.slice(0,7) > curYmNow ? curYmNow : to.slice(0,7);
+      insMonth = to.slice(0,7) > curYm() ? curYm() : to.slice(0,7);
       renderInsights();
     });
   });
@@ -1337,6 +1338,22 @@
     toast("CSV downloaded. JSON is in the Score section.");
   });
   setPreset("month");
+
+  // A PWA left open across midnight or a month end: re-read the clock when it comes back to the front.
+  var lastDay = localIso(today());
+  document.addEventListener("visibilitychange", function(){
+    if (document.visibilityState !== "visible") return;
+    var day = localIso(today());
+    if (day === lastDay) return;
+    var oldYm = lastDay.slice(0,7), newYm = day.slice(0,7);
+    lastDay = day;
+    if (oldYm !== newYm){
+      if (viewMonth === oldYm) viewMonth = newYm;
+      if (insMonth === oldYm) insMonth = newYm;
+    }
+    if (insPreset === "week" || insPreset === "month" || insPreset === "30") setPreset(insPreset); // recomputes the range and re-renders
+    renderLog();
+  });
 
   // --- tab bar ---
   var tabButtons = Array.prototype.slice.call(document.querySelectorAll(".tabbar button"));
@@ -1850,7 +1867,7 @@
     catch(err){ toast("Restore failed: storage unavailable. Nothing was changed."); return; }
     entries = base;
     nextId = maxId + 1;
-    viewMonth = localIso(NOW).slice(0,7);
+    viewMonth = curYm();
     var names = mode === "merge" ? readMapRaw(MERCHANT_NAME_KEY) : {};
     Object.keys(r.names).forEach(function(k){ names[k] = r.names[k]; });
     Object.keys(merchantNames).forEach(function(k){ delete merchantNames[k]; });
