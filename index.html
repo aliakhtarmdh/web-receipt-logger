@@ -1125,7 +1125,7 @@
 
   // --- backup and restore (Score section) ---
   // Backup holds entries + remembered merchant maps only. Never r2e.sync.v1 (Inbox URL/token) or r2e.inbox.v1.
-  var LAST_BACKUP_KEY = "r2e.lastbackup.v1", MERCHANT_NAME_KEY = "r2e.merchantname.v1";
+  var LAST_BACKUP_KEY = "r2e.lastbackup.v1";
   var BACKUP_VERSION = 1, BACKUP_MAX_BYTES = 2 * 1024 * 1024, BACKUP_MAX_ENTRIES = 5000, BACKUP_MAX_MAP = 2000;
   var lastBackupEl = document.getElementById("lastBackup");
   var restoreFileEl = document.getElementById("restoreFile");
@@ -1256,6 +1256,8 @@
     var names = mode === "merge" ? readMapRaw(MERCHANT_NAME_KEY) : {};
     Object.keys(r.names).forEach(function(k){ names[k] = r.names[k]; });
     writeStore(MERCHANT_NAME_KEY, names);
+    Object.keys(merchantNames).forEach(function(k){ delete merchantNames[k]; });
+    Object.keys(names).forEach(function(k){ merchantNames[k] = names[k]; });
     if (mode !== "merge") Object.keys(merchantCats).forEach(function(k){ delete merchantCats[k]; });
     Object.keys(r.cats).forEach(function(k){ merchantCats[k] = r.cats[k]; });
     writeStore(MERCHANT_CAT_KEY, merchantCats);
