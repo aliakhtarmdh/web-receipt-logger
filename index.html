@@ -724,7 +724,8 @@
   }
   // Jump the log to the month of a just-added Entry so it is visible.
   function showMonthOf(dateStr){
-    if (typeof dateStr === "string" && /^\d{4}-\d{2}/.test(dateStr)) viewMonth = dateStr.slice(0,7);
+    if (logQuery || logCat) return; // do not yank the month while a search is showing all months
+    if (typeof dateStr === "string" && /^\d{4}-\d{2}/.test(dateStr)){ var ym = dateStr.slice(0,7), cy = curYm(); viewMonth = ym > cy ? cy : ym; }
   }
   function renderLogChips(){
     var box = document.getElementById("logChips");
@@ -1793,10 +1794,13 @@
       }
       out.push(clean);
     }
-    var budget; // undefined = backup has none (older file): leave the current budget alone
-    if (data.budget !== undefined && data.budget !== null){
-      if (typeof data.budget !== "number" || !isFinite(data.budget) || data.budget <= 0 || data.budget > 1e9) return { error: "Backup budget is not valid" };
-      budget = data.budget;
+    // undefined = backup has no budget field (older file): leave the current budget alone.
+    // null = the backup had the budget off. A bad value drops only the budget, not the whole restore.
+    var budget, budgetDropped = false;
+    if (data.budget === null) budget = null;
+    else if (data.budget !== undefined){
+      if (typeof data.budget !== "number" || !isFinite(data.budget) || data.budget <= 0 || data.budget > 1e9) budgetDropped = true;
+      else budget = data.budget;
     }
     var maps = {}, mapNames = ["merchantCategories", "merchantNames"], m, keys, k, res;
     for (i = 0; i < mapNames.length; i++){
@@ -1813,7 +1817,7 @@
       }
       maps[mapNames[i]] = res;
     }
-    return { entries: out, cats: maps.merchantCategories, names: maps.merchantNames, exportedAt: data.exportedAt, budget: budget };
+    return { entries: out, cats: maps.merchantCategories, names: maps.merchantNames, exportedAt: data.exportedAt, budget: budget, budgetDropped: budgetDropped };
   }
   function hideRestoreConfirm(){ restoreStaged = null; restoreConfirmEl.hidden = true; }
   document.getElementById("restoreBtn").addEventListener("click", function(){ restoreFileEl.click(); });
@@ -1836,6 +1840,12 @@
           ? "WARNING: this backup is EMPTY. Replace would ERASE all " + entries.length + (entries.length === 1 ? " entry" : " entries") + " in your log."
           : "WARNING: this backup has FEWER entries (" + r.entries.length + ") than your current log (" + entries.length + "). Replace would PERMANENTLY DELETE " + (entries.length - r.entries.length) + " of your entries. Choose Merge to keep them.";
         msgEl.appendChild(warn);
+      }
+      if (r.budgetDropped){
+        var bn = document.createElement("span");
+        bn.className = "restore-warn";
+        bn.textContent = "Note: the budget in this file is not valid, so it will be ignored and your current budget stays. ";
+        msgEl.appendChild(bn);
       }
       msgEl.appendChild(document.createTextNode(
         "Backup from " + fmtBackupDate(r.exportedAt) + " has " + r.entries.length + (r.entries.length === 1 ? " entry" : " entries") +
@@ -1867,16 +1877,16 @@
     catch(err){ toast("Restore failed: storage unavailable. Nothing was changed."); return; }
     entries = base;
     nextId = maxId + 1;
-    viewMonth = curYm();
+    if (mode !== "merge") viewMonth = curYm(); // Merge keeps the month the user is looking at
     var names = mode === "merge" ? readMapRaw(MERCHANT_NAME_KEY) : {};
     Object.keys(r.names).forEach(function(k){ names[k] = r.names[k]; });
     Object.keys(merchantNames).forEach(function(k){ delete merchantNames[k]; });
     Object.keys(names).forEach(function(k){ merchantNames[k] = names[k]; });
     if (mode !== "merge") Object.keys(merchantCats).forEach(function(k){ delete merchantCats[k]; });
     Object.keys(r.cats).forEach(function(k){ merchantCats[k] = r.cats[k]; });
-    var budgetFailed = false;
+    var budgetFailed = false; // Replace follows the backup, including "off"; Merge only fills an empty budget
     var mapsOk = writeStore(MERCHANT_NAME_KEY, names) && writeStore(MERCHANT_CAT_KEY, merchantCats);
-    if (r.budget !== undefined && (mode !== "merge" || settings.budget === null)){ var oldB = settings.budget; settings.budget = cleanBudget(r.budget); if (!saveSettings()){ settings.budget = oldB; budgetFailed = true; } }
+    if (r.budget !== undefined && (mode !== "merge" || (r.budget !== null && settings.budget === null))){ var oldB = settings.budget; settings.budget = cleanBudget(r.budget); if (!saveSettings()){ settings.budget = oldB; budgetFailed = true; } }
     hideRestoreConfirm();
     renderBoard(); renderLog(); if (!exportPreview.hidden) renderExportPreview(); renderInbox();
     if (!mapsOk){ toast("Entries restored, but remembered names and categories could not be saved"); return; }
