@@ -198,6 +198,15 @@
   .sync-settings summary{cursor:pointer;font-weight:700}
   .sync-settings .note-input{margin-top:8px}
   .sync-settings .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  /* = budget = */
+  .budget{margin:10px 4px 0}
+  .budget-bar{height:12px;border-radius:99px;background:var(--board);border:2px solid var(--wood);overflow:hidden}
+  .budget-bar i{display:block;height:100%;width:0;background:var(--green);border-radius:99px;transition:width .3s}
+  .budget.warn .budget-bar i{background:#f5b942}
+  .budget.over .budget-bar i{background:var(--danger)}
+  .budget-txt{display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:.78rem;font-weight:800;color:var(--muted)}
+  .budget.over .budget-left{color:var(--danger)}
+  .budget-set{background:none;border:none;font:inherit;font-size:.78rem;font-weight:800;color:var(--accent);text-decoration:underline;cursor:pointer;padding:4px 0}
   /* = settings screen = */
   .gear-btn{background:var(--card);border:2px solid var(--wood);color:var(--ink);border-radius:99px;width:36px;height:34px;font-size:1rem;cursor:pointer;line-height:1}
   .gear-btn:hover{border-color:var(--accent)}
@@ -309,6 +318,11 @@
       <span id="boardStats">—</span>
       <span class="days" id="boardDays"></span>
     </div>
+    <div class="budget" id="budgetBox" hidden>
+      <div class="budget-bar" id="budgetBar" role="progressbar" aria-label="Monthly budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="budgetFill"></i></div>
+      <div class="budget-txt"><span class="budget-left" id="budgetLeft"></span><span id="budgetDays"></span></div>
+    </div>
+    <div class="budget" id="budgetPrompt" style="margin-top:6px"><button class="budget-set" id="budgetSetLink" type="button">Set a monthly budget</button></div>
     <div class="month-title" style="margin-top:14px">
       <span class="month-nav">
         <button class="icon-btn" type="button" id="monthPrev" aria-label="Previous month">‹</button>
@@ -396,6 +410,16 @@
       <div class="set-err" id="setCatErr" role="alert"></div>
     </div>
     <div class="set-grp">
+      <h3>Budget</h3>
+      <p class="set-hint">One monthly limit for all categories. Shown on the Board for the current month.</p>
+      <div class="set-add" style="margin-top:0">
+        <input class="set-name" id="setBudget" type="text" inputmode="decimal" autocomplete="off" placeholder="Monthly limit (RM)" aria-label="Monthly budget limit in RM">
+        <button class="btn btn-primary" id="setBudgetSave" type="button">Save</button>
+        <button class="btn btn-ghost" id="setBudgetClear" type="button">Off</button>
+      </div>
+      <div class="set-err" id="setBudgetErr" role="alert"></div>
+    </div>
+    <div class="set-grp">
       <h3>Appearance</h3>
       <div class="seg3" id="setTheme" role="group" aria-label="Theme">
         <button type="button" data-mode="light">Light</button>
@@ -434,12 +458,15 @@
     { id:"pink",   label:"Pink",   light:["#d6336c","#8e1f48","#f09ab8","#a83b64"], dark:["#f472b6","#7a1d4a","#ec6aa8","#f5a5cb"] }
   ];
   function defaultSettings(){
-    return { v:1, accent:"purple", categories: DEFAULT_CATEGORIES.map(function(c){ return { name:c.name, emoji:c.emoji, color:c.color }; }) };
+    return { v:1, accent:"purple", budget:null, categories: DEFAULT_CATEGORIES.map(function(c){ return { name:c.name, emoji:c.emoji, color:c.color }; }) };
   }
+  // budget: finite number > 0 and <= 1e9, else null (off). Older stored settings have no field and load as null.
+  function cleanBudget(v){ return (typeof v === "number" && isFinite(v) && v > 0 && v <= 1e9) ? Math.round(v * 100) / 100 : null; }
   function validateSettings(raw){
     var s = defaultSettings();
     if (!raw || typeof raw !== "object") return s;
     if (typeof raw.accent === "string" && ACCENTS.some(function(a){ return a.id === raw.accent; })) s.accent = raw.accent;
+    s.budget = cleanBudget(raw.budget);
     if (!Array.isArray(raw.categories)) return s;
     var seenNames = {}, cats = [];
     raw.categories.forEach(function(c){
@@ -555,6 +582,26 @@
     var logged = Object.keys(days).length;
     document.getElementById("boardStats").textContent = "🎲 " + entries.filter(function(e){ return thisMonth(e.date); }).length + " receipts logged this month";
     document.getElementById("boardDays").textContent = logged + " / " + dom + " days advanced";
+    renderBudget();
+  }
+  // Monthly budget on the Board header. Uses the device's local date (not UTC) and the current calendar month.
+  function renderBudget(){
+    var box = document.getElementById("budgetBox"), prompt = document.getElementById("budgetPrompt");
+    var b = settings.budget;
+    box.hidden = b === null; prompt.hidden = b !== null;
+    if (b === null) return;
+    var n = new Date(), ym = localIso(n).slice(0,7), spent = 0;
+    entries.forEach(function(e){ if (typeof e.date === "string" && e.date.slice(0,7) === ym) spent += e.amount; });
+    spent = Math.round(spent * 100) / 100;
+    var dim = new Date(n.getFullYear(), n.getMonth()+1, 0).getDate();
+    var left = dim - n.getDate() + 1; // today counts
+    var pct = Math.min(100, Math.round(spent / b * 100));
+    var over = spent > b;
+    box.className = "budget" + (over ? " over" : (spent / b >= 0.8 ? " warn" : ""));
+    document.getElementById("budgetFill").style.width = pct + "%";
+    document.getElementById("budgetBar").setAttribute("aria-valuenow", String(pct));
+    document.getElementById("budgetLeft").textContent = over ? rm(spent - b) + " over" : rm(b - spent) + " left";
+    document.getElementById("budgetDays").textContent = left <= 1 ? "last day" : left + " days to go";
   }
 
   // --- Section 2: log list ---
@@ -1273,7 +1320,8 @@
       app: "Receipt to Expense Log", version: BACKUP_VERSION, exportedAt: now.toISOString(),
       entries: entries,
       merchantCategories: merchantCats,
-      merchantNames: readMapRaw(MERCHANT_NAME_KEY)
+      merchantNames: readMapRaw(MERCHANT_NAME_KEY),
+      budget: settings.budget
     };
     triggerDownload(JSON.stringify(data, null, 2), "application/json", "expense-log-backup_" + localIso(now) + ".json");
     try { localStorage.setItem(LAST_BACKUP_KEY, now.toISOString()); } catch(err){}
@@ -1321,6 +1369,11 @@
       }
       out.push(clean);
     }
+    var budget; // undefined = backup has none (older file): leave the current budget alone
+    if (data.budget !== undefined && data.budget !== null){
+      if (typeof data.budget !== "number" || !isFinite(data.budget) || data.budget <= 0 || data.budget > 1e9) return { error: "Backup budget is not valid" };
+      budget = data.budget;
+    }
     var maps = {}, mapNames = ["merchantCategories", "merchantNames"], m, keys, k, res;
     for (i = 0; i < mapNames.length; i++){
       m = data[mapNames[i]]; res = {};
@@ -1336,7 +1389,7 @@
       }
       maps[mapNames[i]] = res;
     }
-    return { entries: out, cats: maps.merchantCategories, names: maps.merchantNames, exportedAt: data.exportedAt };
+    return { entries: out, cats: maps.merchantCategories, names: maps.merchantNames, exportedAt: data.exportedAt, budget: budget };
   }
   function hideRestoreConfirm(){ restoreStaged = null; restoreConfirmEl.hidden = true; }
   document.getElementById("restoreBtn").addEventListener("click", function(){ restoreFileEl.click(); });
@@ -1384,6 +1437,7 @@
     if (mode !== "merge") Object.keys(merchantCats).forEach(function(k){ delete merchantCats[k]; });
     Object.keys(r.cats).forEach(function(k){ merchantCats[k] = r.cats[k]; });
     writeStore(MERCHANT_CAT_KEY, merchantCats);
+    if (r.budget !== undefined && (mode !== "merge" || settings.budget === null)){ settings.budget = cleanBudget(r.budget); saveSettings(); }
     hideRestoreConfirm();
     renderBoard(); renderLog(); if (!exportPreview.hidden) renderExportPreview(); renderInbox();
     toast(mode === "merge" ? "Merged: " + added + " new " + (added === 1 ? "entry" : "entries") : "Restored " + entries.length + (entries.length === 1 ? " entry" : " entries"));
@@ -1608,9 +1662,26 @@
     });
   }
 
+  var setBudgetEl = document.getElementById("setBudget"), setBudgetErr = document.getElementById("setBudgetErr");
+  function showBudgetField(){ setBudgetEl.value = settings.budget === null ? "" : String(settings.budget); setBudgetErr.textContent = ""; }
+  function saveBudget(){
+    var t = setBudgetEl.value.replace(/^\s*(?:RM)?\s*/i, "").replace(/,/g, "").trim();
+    if (!t){ setBudgetErr.textContent = "Enter an amount, or tap Off to remove the budget."; return; }
+    var v = /^\d+(\.\d{1,2})?$/.test(t) ? parseFloat(t) : NaN;
+    if (!isFinite(v) || v <= 0){ setBudgetErr.textContent = "Enter a positive amount, like 1500 or 1500.50."; return; }
+    if (v > 1e9){ setBudgetErr.textContent = "That amount is too large."; return; }
+    settings.budget = cleanBudget(v); saveSettings(); showBudgetField(); renderBoard(); toast("Budget set to " + rm(settings.budget));
+  }
+  document.getElementById("setBudgetSave").addEventListener("click", saveBudget);
+  setBudgetEl.addEventListener("keydown", function(ev){ if (ev.key === "Enter"){ ev.preventDefault(); saveBudget(); } });
+  document.getElementById("setBudgetClear").addEventListener("click", function(){
+    settings.budget = null; saveSettings(); showBudgetField(); renderBoard(); toast("Budget turned off");
+  });
+  document.getElementById("budgetSetLink").addEventListener("click", function(){ openSettings(); setBudgetEl.focus(); });
+
   function openSettings(){
     editingCat = null; removingCat = null; setCatErr.textContent = "";
-    renderCatSettings(); renderAccents(); applyTheme();
+    renderCatSettings(); renderAccents(); showBudgetField(); applyTheme();
     settingsEl.hidden = false; document.body.classList.add("settings-open");
     document.getElementById("settingsClose").focus();
   }
