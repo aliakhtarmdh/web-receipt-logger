@@ -2,28 +2,17 @@
 
 ## Editable merchant name on a Pending Entry
 
-Status: UI mockup shown, not built. Waiting for go-ahead.
+Status: built on branch `feature/editable-merchant-name`, checked in the browser, not merged or pushed.
 
-Today a Pending Entry (Apple Pay capture in the Inbox card) only lets you change the category, plus the RM amount for foreign currency. The merchant name is plain text, so names like `GRAB*A-8KQ2` end up in the log unchanged, and the Entry edit row has no merchant field either.
+Decisions: a **Merchant name** field on each Pending Entry, prefilled with the remembered rename or the Apple Pay name. A **Reset** link and a **Remember this name** checkbox (on by default) appear once the name differs. Renames are stored in `r2e.merchantname.v1`, matched on the exact Apple Pay name ignoring case. An empty name falls back to the Apple Pay name. The log's Edit row also has a Merchant field (empty keeps the current name).
 
-Planned change:
-- Add a **Merchant name** text field to each Pending Entry in `renderInbox` (`index.html`), prefilled with what Apple Pay sent.
-- Show the original name under the field with a **Reset** link.
-- On **Add to log**, save the edited name as the Entry's `merchant`. Use `textContent` and `.value`, never `innerHTML`, for anything that comes from the Inbox.
-- Keep the Add button dimmed for foreign currency until the RM amount is entered, as now.
-
-Open questions:
-- Should the new name be remembered, so the next payment from the same raw merchant arrives already renamed? (`r2e.merchantcat.v1` already remembers merchant to category.)
-- Should the Entry edit row in the log also get a merchant field, for entries that are already added?
-- Should an empty name be blocked, or fall back to the original?
-
-Mockup (scratchpad, may be cleared): `/private/tmp/claude-501/s/563619366441/scratchpad/edit/index.html`
+Not done: matching on a prefix such as `GRAB*`, so names with changing codes still need one rename each.
 
 ## Feature ideas
 
 Status: mockups shown, none built. Mockup (scratchpad, may be cleared): `/private/tmp/claude-501/s/563619366441/scratchpad/ideas/index.html`
 
-Suggested build order: search and filter, back up and restore, Insights and calendar, budget, receipt matching.
+Suggested build order: search and filter, back up and restore, Settings (categories first), Insights and calendar, budget, receipt matching.
 
 ### Search and filter the log
 - Search box by merchant, category chips, and a month switcher on the log.
@@ -54,6 +43,19 @@ Suggested build order: search and filter, back up and restore, Insights and cale
 - Linking keeps the receipt items and adds the card detail, so there is no duplicate Entry.
 - Open: matching rules (amount tolerance, date window) and how a link is stored on the Entry.
 - Needs the most care of the list.
+
+### Settings screen
+- A new **Settings** screen that gathers the controls below. Needs a new versioned localStorage key (for example `r2e.settings.v1`) and a migration path for existing data.
+- **Categories**: add, rename, remove and reorder spending types, each with an emoji and a colour. Today `CATEGORIES` is a hard-coded list of 7 in `index.html` (used by the Add form, the log edit row, `renderInbox` and `validCategory`), so it must become stored state.
+  - Open: removing a category that existing Entries use. Suggest asking which category to move them to, never deleting Entries.
+  - Open: `r2e.merchantcat.v1` remembers merchant to category, so renamed or removed categories need that map fixed up.
+- **Appearance**: Light, Dark or Follow system (today there is a toggle saved in `r2e.theme.v1`), plus accent colour choices (purple stays the default).
+- **Currency and format**: default currency (RM), date format, first day of the week (matters for the calendar view).
+- **Inbox**: show connection status and last pull, and set the Worker URL and read token on the device instead of editing code. Also an auto-pull on open on/off switch.
+- **Budget**: the monthly limit from the Monthly budget idea lives here.
+- **Data**: Download backup, Restore from file, and Clear all data with a confirmation. Shares the backup work above.
+- **About**: app version and a link to the privacy note (Entries never leave the device).
+- Suggested order: Categories first (biggest real gain), then Appearance, then Data, then the rest.
 
 ### Not planned
 - Real receipt scanning. Extraction is simulated today. Doing it for real needs an AI service and a backend, which changes the privacy decision in `docs/adr/0001-hosted-inbox-for-wallet-capture.md`.
