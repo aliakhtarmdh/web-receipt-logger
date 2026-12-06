@@ -160,6 +160,13 @@
   .inbox-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .inbox-controls select,.inbox-controls input{border:2px solid var(--line);border-radius:9px;padding:7px 9px;font:inherit;background:var(--card);color:var(--ink);min-width:0}
   .inbox-controls input{width:130px}
+  /* = receipt match callout (Pending Entry vs existing receipt Entry) = */
+  .match-callout{border:2px solid var(--accent);border-radius:12px;padding:10px 12px;background:var(--card);display:flex;flex-direction:column;gap:8px}
+  .match-callout .match-text{font-size:.9rem}
+  .match-callout .match-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .match-callout .match-next{background:none;border:none;color:var(--accent);font:inherit;font-size:.82rem;font-weight:700;text-decoration:underline;cursor:pointer;padding:4px}
+  body.dark .match-callout{border-color:var(--wood)}
+  body.dark .match-callout .match-next{color:var(--wood-dark)}
   .inbox-empty{color:var(--muted);font-size:.9rem;padding:6px 0}
   .badge{position:absolute;top:0;right:calc(50% - 26px);min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--danger);color:#fff;font-size:.7rem;font-weight:800;line-height:18px;text-align:center}
   .tabbar button{position:relative}
@@ -758,6 +765,63 @@
   badgeEl.className = "badge"; badgeEl.hidden = true;
   if (boardTab) boardTab.appendChild(badgeEl);
 
+  // --- Receipt match: find an existing receipt Entry that a Pending Entry probably duplicates ---
+  var matchSkip = {}, matchPick = {}; // per Pending Entry key, this session only
+  function dayDiff(isoA, isoB){
+    return Math.round(Math.abs(new Date(isoA + "T00:00:00") - new Date(isoB + "T00:00:00")) / 86400000);
+  }
+  function findReceiptMatches(p){
+    if (p.currency !== "MYR") return [];
+    var day = localIso(new Date(p.timestamp));
+    return entries.filter(function(e){
+      return e && e.source !== "wallet" && !e.linkedKey && typeof e.amount === "number" &&
+        Math.abs(e.amount - p.amount) <= 0.0100001 && typeof e.date === "string" && dayDiff(e.date, day) <= 1;
+    }).sort(function(a, b){
+      return (dayDiff(a.date, day) - dayDiff(b.date, day)) || (Math.abs(a.amount - p.amount) - Math.abs(b.amount - p.amount));
+    });
+  }
+  function linkPendingToEntry(p, e){
+    var tag = "Apple Pay" + (p.card ? " \u00b7 " + p.card : "");
+    e.note = e.note ? e.note + " \u00b7 " + tag : tag;
+    if (!e.merchant) e.merchant = p.merchant;
+    e.linkedKey = p.key;
+    inbox = inbox.filter(function(x){ return x.key !== p.key; });
+    markSeen(p.key);
+    saveEntries(); saveInbox();
+    renderInbox(); renderLog();
+    toast("Linked to your receipt");
+  }
+  function buildMatchCallout(p){
+    if (matchSkip[p.key]) return null;
+    var cands = findReceiptMatches(p);
+    if (!cands.length) return null;
+    var idx = (matchPick[p.key] || 0) % cands.length;
+    var e = cands[idx];
+    var box = document.createElement("div");
+    box.className = "match-callout";
+    var text = document.createElement("div");
+    text.className = "match-text";
+    text.textContent = "This looks like your " + (e.merchant ? e.merchant + " " : "") + "receipt (" + prettyDate(e.date) + ", " + rm(e.amount) + ", " + e.category + ")";
+    var actions = document.createElement("div");
+    actions.className = "match-actions";
+    var linkBtn = document.createElement("button");
+    linkBtn.type = "button"; linkBtn.className = "btn btn-primary"; linkBtn.textContent = "Same purchase, link it";
+    var sepBtn = document.createElement("button");
+    sepBtn.type = "button"; sepBtn.className = "btn btn-ghost"; sepBtn.textContent = "Add separately";
+    actions.appendChild(linkBtn); actions.appendChild(sepBtn);
+    if (cands.length > 1){
+      var nextBtn = document.createElement("button");
+      nextBtn.type = "button"; nextBtn.className = "match-next";
+      nextBtn.textContent = "Next match (" + (idx + 1) + " of " + cands.length + ")";
+      nextBtn.addEventListener("click", function(){ matchPick[p.key] = idx + 1; renderInbox(); });
+      actions.appendChild(nextBtn);
+    }
+    linkBtn.addEventListener("click", function(){ linkPendingToEntry(p, e); });
+    sepBtn.addEventListener("click", function(){ matchSkip[p.key] = true; renderInbox(); });
+    box.appendChild(text); box.appendChild(actions);
+    return box;
+  }
+
   function renderInbox(){
     var connected = !!(sync.url && sync.token);
     inboxCard.hidden = !connected && !inbox.length;
@@ -836,7 +900,10 @@
         toast("Dismissed");
       });
 
-      wrap.appendChild(top); wrap.appendChild(meta); wrap.appendChild(controls);
+      var matchBox = buildMatchCallout(p);
+      wrap.appendChild(top); wrap.appendChild(meta);
+      if (matchBox){ wrap.appendChild(matchBox); }
+      else { wrap.appendChild(controls); }
       inboxListEl.appendChild(wrap);
     });
   }
