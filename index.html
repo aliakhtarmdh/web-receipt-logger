@@ -167,6 +167,46 @@
   .sync-settings summary{cursor:pointer;font-weight:700}
   .sync-settings .note-input{margin-top:8px}
   .sync-settings .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  /* = settings screen = */
+  .gear-btn{background:var(--card);border:2px solid var(--wood);color:var(--ink);border-radius:99px;width:36px;height:34px;font-size:1rem;cursor:pointer;line-height:1}
+  .gear-btn:hover{border-color:var(--accent)}
+  .hdr-actions{display:flex;gap:8px;align-items:center;flex:none}
+  body.settings-open{overflow:hidden}
+  .settings{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .settings[hidden]{display:none}
+  .settings-inner{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+  .settings-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+  .settings-top h2{font-size:1.4rem;font-weight:900}
+  .set-grp{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:14px;padding:12px 14px}
+  .set-grp h3{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;font-weight:900;color:var(--muted);margin-bottom:8px}
+  .set-hint{font-size:.78rem;color:var(--muted);font-weight:600;margin:4px 0 8px}
+  .set-err{font-size:.8rem;color:var(--danger);font-weight:700;min-height:1.2em;margin-top:6px}
+  .set-cat{border-top:1px solid var(--line);padding:8px 0}
+  .set-cat:first-child{border-top:none}
+  .set-cat-row{display:flex;align-items:center;gap:6px}
+  .set-emoji{flex:none;width:40px;height:40px;border-radius:12px;border:2px solid var(--wood);background:var(--board);font-size:1.2rem;cursor:pointer;position:relative}
+  .set-emoji i{position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border-radius:50%;border:2px solid var(--card)}
+  .set-name{flex:1;min-width:0;border:2px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-weight:700;background:var(--bg);color:var(--ink)}
+  .set-name:focus{outline:none;border-color:var(--accent)}
+  .set-name[readonly]{opacity:.7}
+  .set-ib{flex:none;width:34px;height:34px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--ink);font-size:.9rem;font-weight:800;cursor:pointer}
+  .set-ib:disabled{opacity:.3;cursor:default}
+  .set-ib.del{color:var(--danger)}
+  .set-edit{margin:8px 0 2px 46px;display:grid;gap:8px}
+  .set-pick{display:flex;flex-wrap:wrap;gap:6px}
+  .set-pick button{width:36px;height:36px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-size:1.1rem;cursor:pointer}
+  .set-pick button.on{border-color:var(--accent);background:var(--board)}
+  .set-pick button.col{border-radius:50%;border:2px solid transparent}
+  .set-pick button.col.on{outline:3px solid var(--ink);outline-offset:2px}
+  .set-move{margin:8px 0 2px 46px;background:var(--board);border-radius:12px;padding:10px;display:grid;gap:8px;font-size:.85rem;font-weight:700}
+  .set-move .acts{display:flex;gap:8px;flex-wrap:wrap}
+  .set-add{display:flex;gap:8px;margin-top:10px}
+  .seg3{display:grid;grid-template-columns:repeat(3,1fr);background:var(--board);border-radius:12px;padding:3px;gap:2px}
+  .seg3 button{border:none;background:transparent;border-radius:9px;padding:9px 4px;font:inherit;font-weight:800;font-size:.85rem;color:var(--muted);cursor:pointer}
+  .seg3 button.on{background:var(--card);color:var(--accent);box-shadow:0 2px 0 var(--line)}
+  .acc-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
+  .acc-row button{width:36px;height:36px;border-radius:50%;border:2px solid transparent;cursor:pointer}
+  .acc-row button.on{outline:3px solid var(--ink);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -177,7 +217,10 @@
         <h1>Receipt to Expense Log</h1>
         <p>The month is a game board — every receipt you log moves your pawn forward. 🎲</p>
       </div>
-      <button class="theme-btn" id="themeBtn" type="button" title="Toggle dark mode">🌙 Dark</button>
+      <div class="hdr-actions">
+        <button class="theme-btn" id="themeBtn" type="button" title="Toggle dark mode">🌙 Dark</button>
+        <button class="gear-btn" id="settingsBtn" type="button" title="Settings" aria-label="Settings">⚙️</button>
+      </div>
     </div>
   </header>
 
@@ -277,6 +320,35 @@
   </details>
   <p class="foot">Demo app — sample data only. Your log is saved privately on this device. <button class="reset-link" id="resetBtn" type="button">Reset to sample data</button></p>
 </div>
+<!-- SETTINGS (overlay, opened from the gear button in the header) -->
+<div class="settings" id="settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+  <div class="settings-inner">
+    <div class="settings-top">
+      <h2 id="settingsTitle">Settings</h2>
+      <button class="btn btn-ghost" id="settingsClose" type="button">Done</button>
+    </div>
+    <div class="set-grp">
+      <h3>Categories</h3>
+      <p class="set-hint">Rename, reorder, recolour or remove. Tap the emoji to change its look. Entries are never deleted.</p>
+      <div id="setCatList"></div>
+      <div class="set-add">
+        <input class="set-name" id="setCatNew" type="text" maxlength="30" placeholder="New category name" aria-label="New category name">
+        <button class="btn btn-primary" id="setCatAdd" type="button">Add</button>
+      </div>
+      <div class="set-err" id="setCatErr" role="alert"></div>
+    </div>
+    <div class="set-grp">
+      <h3>Appearance</h3>
+      <div class="seg3" id="setTheme" role="group" aria-label="Theme">
+        <button type="button" data-mode="light">Light</button>
+        <button type="button" data-mode="dark">Dark</button>
+        <button type="button" data-mode="system">Follow system</button>
+      </div>
+      <p class="set-hint" style="margin-top:12px">Accent colour</p>
+      <div class="acc-row" id="setAccent" role="group" aria-label="Accent colour"></div>
+    </div>
+  </div>
+</div>
 <nav class="tabbar" aria-label="Section navigation">
   <button data-target="sec-capture" type="button"><span class="ic">🎲</span>Roll</button>
   <button data-target="sec-log" type="button"><span class="ic">♟️</span>Board</button>
@@ -287,7 +359,54 @@
 <script>
 (function(){
   "use strict";
-  var CATEGORIES = ["Food & Drinks","Groceries","Transport","Utilities","Shopping","Health","Other"];
+  // --- settings state (categories + accent), stored in r2e.settings.v1 ---
+  // CATEGORIES (names), CAT_ICONS and CAT_COLORS are derived from settings.categories by syncCategoryMaps().
+  var SETTINGS_KEY = "r2e.settings.v1";
+  var DEFAULT_CATEGORIES = [
+    { name:"Food & Drinks", emoji:"🍛", color:"#e4572e" }, { name:"Groceries", emoji:"🛒", color:"#3d7a4f" },
+    { name:"Transport", emoji:"🚕", color:"#f5b942" },     { name:"Utilities", emoji:"💡", color:"#4a90d9" },
+    { name:"Shopping", emoji:"🛍️", color:"#d6336c" },      { name:"Health", emoji:"💊", color:"#17a2b8" },
+    { name:"Other", emoji:"📦", color:"#8a7a92" }
+  ];
+  var ACCENTS = [
+    { id:"purple", label:"Purple" },
+    { id:"blue",   label:"Blue",   light:["#2f6fc9","#1e4586","#7aa6e0","#3b6ba8"], dark:["#60a5fa","#1d4a7a","#5b8def","#a5c4f5"] },
+    { id:"green",  label:"Green",  light:["#2f9e6a","#1e6b46","#7ad0a6","#2f8a5f"], dark:["#34d399","#14583f","#4ade80","#a7f0cc"] },
+    { id:"orange", label:"Orange", light:["#d9731a","#8f4a0e","#f0b27a","#a8581a"], dark:["#fb923c","#7a3a0d","#f59e0b","#fcd0a5"] },
+    { id:"pink",   label:"Pink",   light:["#d6336c","#8e1f48","#f09ab8","#a83b64"], dark:["#f472b6","#7a1d4a","#ec6aa8","#f5a5cb"] }
+  ];
+  function defaultSettings(){
+    return { v:1, accent:"purple", categories: DEFAULT_CATEGORIES.map(function(c){ return { name:c.name, emoji:c.emoji, color:c.color }; }) };
+  }
+  function validateSettings(raw){
+    var s = defaultSettings();
+    if (!raw || typeof raw !== "object") return s;
+    if (typeof raw.accent === "string" && ACCENTS.some(function(a){ return a.id === raw.accent; })) s.accent = raw.accent;
+    if (!Array.isArray(raw.categories)) return s;
+    var seenNames = {}, cats = [];
+    raw.categories.forEach(function(c){
+      if (!c || typeof c.name !== "string") return;
+      var n = c.name.trim(), k = n.toLowerCase();
+      if (!n || n.length > 30 || seenNames[k] || (k === "other" && n !== "Other")) return;
+      seenNames[k] = true;
+      cats.push({ name:n, emoji: (typeof c.emoji === "string" && c.emoji) ? c.emoji.slice(0,8) : "📦",
+                  color: (typeof c.color === "string" && /^#[0-9a-f]{6}$/i.test(c.color)) ? c.color : "#8a7a92" });
+    });
+    if (!seenNames["other"]) cats.push({ name:"Other", emoji:"📦", color:"#8a7a92" });
+    if (cats.length) s.categories = cats;
+    return s;
+  }
+  function loadSettings(){
+    try { var raw = localStorage.getItem(SETTINGS_KEY); if (raw) return validateSettings(JSON.parse(raw)); } catch(err){}
+    return defaultSettings();
+  }
+  var settings = loadSettings();
+  var CATEGORIES = [], CAT_ICONS = {}, CAT_COLORS = {};
+  function syncCategoryMaps(){
+    CATEGORIES.length = 0; CAT_ICONS = {}; CAT_COLORS = {};
+    settings.categories.forEach(function(c){ CATEGORIES.push(c.name); CAT_ICONS[c.name] = c.emoji; CAT_COLORS[c.name] = c.color; });
+  }
+  syncCategoryMaps();
   var NOW = new Date();
   function iso(d){ return d.toISOString().slice(0,10); }
   function rm(n){ return "RM " + n.toFixed(2); }
@@ -336,11 +455,7 @@
   CATEGORIES.forEach(function(c){ var o=document.createElement("option"); o.value=o.textContent=c; xCat.appendChild(o); });
 
   // --- Section 2: month board ---
-  var CAT_ICONS = {
-    "Food & Drinks":"🍛", "Groceries":"🛒", "Transport":"🚕", "Utilities":"💡",
-    "Shopping":"🛍️", "Health":"💊", "Other":"📦"
-  };
-  function catIcon(cat){ return CAT_ICONS[cat] || "📦"; }
+  function catIcon(cat){ return Object.prototype.hasOwnProperty.call(CAT_ICONS, cat) ? CAT_ICONS[cat] : "📦"; }
   function renderBoard(){
     var path = document.getElementById("boardPath");
     var days = {}; // date -> primary category icon
@@ -411,6 +526,7 @@
           '<button class="icon-btn del" type="button">Remove</button>' +
         '</span>';
       li.querySelector(".cat-chip").textContent = catIcon(e.category) + " " + e.category;
+      if (Object.prototype.hasOwnProperty.call(CAT_COLORS, e.category)) li.querySelector(".cat-chip").style.borderColor = CAT_COLORS[e.category];
       li.querySelector(".desc strong").textContent = e.merchant || "Receipt";
       var noteEl = li.querySelector(".note");
       var itemsTxt = (e.items && e.items.length) ? e.items.length + " item" + (e.items.length>1?"s":"") : "";
@@ -508,9 +624,10 @@
       var p = Math.round(it.price * (0.92 + Math.random()*0.16) * 100) / 100;
       return { name: it.name, qty: it.qty, price: p };
     });
-    pending = { date: iso(NOW), merchant: pick.merchant, category: pick.category, items: items, note: "" };
+    var pickCat = validCategory(pick.category) ? pick.category : "Other";
+    pending = { date: iso(NOW), merchant: pick.merchant, category: pickCat, items: items, note: "" };
     document.getElementById("xMerchant").textContent = pick.merchant;
-    xCat.value = pick.category;
+    xCat.value = pickCat;
     document.getElementById("xDate").textContent = prettyDate(pending.date) + " " + new Date().toLocaleTimeString("en-MY",{hour:"2-digit",minute:"2-digit"});
     document.getElementById("xNote").value = "";
     renderPendingItems();
@@ -911,21 +1028,234 @@
   pullInbox(false);
   if ("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(function(){}); }
 
-  // --- dark mode toggle (persisted) ---
+  // --- Settings screen: Categories + Appearance (overlay opened from the gear button) ---
+  // Theme: r2e.theme.v1 holds "light" | "dark" | "system" (older builds only wrote light/dark). Anything else reads as "light".
   var THEME_KEY = "r2e.theme.v1";
   var themeBtn = document.getElementById("themeBtn");
-  function applyTheme(t){
-    document.body.classList.toggle("dark", t === "dark");
-    themeBtn.textContent = t === "dark" ? "☀️ Light" : "🌙 Dark";
-  }
+  var sysDark = (window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null);
   var savedTheme = "light";
   try { savedTheme = localStorage.getItem(THEME_KEY) || "light"; } catch(err){}
-  applyTheme(savedTheme);
-  themeBtn.addEventListener("click", function(){
-    savedTheme = savedTheme === "dark" ? "light" : "dark";
+  if (savedTheme !== "light" && savedTheme !== "dark" && savedTheme !== "system") savedTheme = "light";
+  function isDarkNow(){ return savedTheme === "dark" || (savedTheme === "system" && !!(sysDark && sysDark.matches)); }
+
+  var accentStyle = document.createElement("style");
+  accentStyle.id = "accentStyle";
+  document.head.appendChild(accentStyle);
+  function applyAccent(){
+    var a = null;
+    ACCENTS.forEach(function(x){ if (x.id === settings.accent) a = x; });
+    function vars(v){ return "--accent:" + v[0] + ";--accent-dark:" + v[1] + ";--wood:" + v[2] + ";--wood-dark:" + v[3] + ";"; }
+    accentStyle.textContent = (a && a.light) ? ":root{" + vars(a.light) + "}body.dark{" + vars(a.dark) + "}" : "";
+  }
+
+  var setThemeEl = document.getElementById("setTheme");
+  function applyTheme(){
+    var dark = isDarkNow();
+    document.body.classList.toggle("dark", dark);
+    themeBtn.textContent = dark ? "☀️ Light" : "🌙 Dark";
+    Array.prototype.forEach.call(setThemeEl.querySelectorAll("button"), function(b){
+      var on = b.getAttribute("data-mode") === savedTheme;
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  function setTheme(mode){
+    savedTheme = mode;
     try { localStorage.setItem(THEME_KEY, savedTheme); } catch(err){}
-    applyTheme(savedTheme);
+    applyTheme();
+  }
+  applyAccent();
+  applyTheme();
+  themeBtn.addEventListener("click", function(){ setTheme(isDarkNow() ? "light" : "dark"); });
+  if (sysDark){
+    if (sysDark.addEventListener) sysDark.addEventListener("change", applyTheme);
+    else if (sysDark.addListener) sysDark.addListener(applyTheme);
+  }
+  Array.prototype.forEach.call(setThemeEl.querySelectorAll("button"), function(b){
+    b.addEventListener("click", function(){ setTheme(b.getAttribute("data-mode")); });
   });
+
+  var settingsEl = document.getElementById("settings"), settingsBtn = document.getElementById("settingsBtn");
+  var setCatList = document.getElementById("setCatList"), setCatErr = document.getElementById("setCatErr");
+  var setCatNew = document.getElementById("setCatNew");
+  var EMOJI_CHOICES = ["🍛","🍔","☕","🛒","🚕","⛽","💡","🛍️","💊","🎬","🏠","📚","✈️","🐾","🎁","📦"];
+  var COLOR_CHOICES = ["#e4572e","#f5b942","#3d7a4f","#17a2b8","#4a90d9","#8b2fc9","#d6336c","#8a7a92"];
+  var editingCat = null;   // name of the category whose emoji/colour picker is open
+  var removingCat = null;  // name of the category in the "move entries to..." step
+
+  function saveSettings(){
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
+    catch(err){ toast("Could not save settings — storage unavailable"); }
+  }
+  function mk(tag, cls, text){
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  // Returns an error message, or "" when the name is fine. skipIdx is the row being renamed.
+  function nameError(name, skipIdx){
+    if (!name) return "Enter a category name.";
+    if (name.length > 30) return "Keep the name to 30 characters or fewer.";
+    for (var i = 0; i < settings.categories.length; i++){
+      if (i !== skipIdx && settings.categories[i].name.toLowerCase() === name.toLowerCase()) return "That category already exists.";
+    }
+    return "";
+  }
+  function fillCategorySelect(sel, keep){
+    sel.textContent = "";
+    CATEGORIES.forEach(function(c){ var o = document.createElement("option"); o.value = o.textContent = c; sel.appendChild(o); });
+    sel.value = validCategory(keep) ? keep : "Other";
+  }
+  // Re-read the stored list everywhere it is shown.
+  function categoriesChanged(){
+    syncCategoryMaps();
+    fillCategorySelect(xCat, pending ? pending.category : xCat.value);
+    renderInbox(); renderLog(); renderBoard(); renderExportPreview();
+    renderCatSettings();
+  }
+  function countUsing(name){
+    return entries.filter(function(e){ return e.category === name; }).length;
+  }
+  // Re-label (or merge) every place that remembers a category name: Entries, remembered merchants, Pending Entries, the open receipt.
+  function recategorize(from, to){
+    entries.forEach(function(e){ if (e.category === from) e.category = to; });
+    saveEntries();
+    Object.keys(merchantCats).forEach(function(k){ if (merchantCats[k] === from) merchantCats[k] = to; });
+    writeStore(MERCHANT_CAT_KEY, merchantCats);
+    inbox.forEach(function(p){ if (p.category === from) p.category = to; });
+    saveInbox();
+    if (pending && pending.category === from) pending.category = to;
+  }
+  function renameCategory(idx, input){
+    var c = settings.categories[idx], name = input.value.trim();
+    if (name === c.name){ input.value = name; return; }
+    var err = nameError(name, idx);
+    if (err){ setCatErr.textContent = err; input.value = c.name; return; }
+    setCatErr.textContent = "";
+    recategorize(c.name, name);
+    if (editingCat === c.name) editingCat = name;
+    c.name = name;
+    saveSettings(); categoriesChanged();
+    toast("Category renamed");
+  }
+  function moveCategory(idx, dir){
+    var j = idx + dir;
+    if (j < 0 || j >= settings.categories.length) return;
+    var t = settings.categories[idx]; settings.categories[idx] = settings.categories[j]; settings.categories[j] = t;
+    saveSettings(); categoriesChanged();
+  }
+  function removeCategory(idx, target){
+    var c = settings.categories[idx];
+    if (c.name === "Other" || target === c.name || !validCategory(target)) return;
+    recategorize(c.name, target);
+    settings.categories.splice(idx, 1);
+    removingCat = null; editingCat = null;
+    saveSettings(); categoriesChanged();
+    toast("Category removed");
+  }
+  function renderCatSettings(){
+    setCatList.textContent = "";
+    settings.categories.forEach(function(c, idx){
+      var wrap = mk("div", "set-cat");
+      var row = mk("div", "set-cat-row");
+      var eb = mk("button", "set-emoji", c.emoji);
+      eb.type = "button"; eb.setAttribute("aria-label", "Change emoji and colour for " + c.name);
+      eb.setAttribute("aria-expanded", editingCat === c.name ? "true" : "false");
+      var dot = mk("i"); dot.style.background = c.color; eb.appendChild(dot);
+      eb.addEventListener("click", function(){ editingCat = (editingCat === c.name ? null : c.name); removingCat = null; renderCatSettings(); });
+      var inp = mk("input", "set-name");
+      inp.type = "text"; inp.value = c.name; inp.maxLength = 30; inp.setAttribute("aria-label", "Category name");
+      if (c.name === "Other"){ inp.readOnly = true; inp.title = "Other is the fallback category and cannot be renamed"; }
+      inp.addEventListener("keydown", function(ev){ if (ev.key === "Enter"){ ev.preventDefault(); inp.blur(); } });
+      inp.addEventListener("change", function(){ renameCategory(idx, inp); });
+      var up = mk("button", "set-ib", "↑"), dn = mk("button", "set-ib", "↓"), del = mk("button", "set-ib del", "✕");
+      up.type = dn.type = del.type = "button";
+      up.setAttribute("aria-label", "Move " + c.name + " up"); dn.setAttribute("aria-label", "Move " + c.name + " down");
+      del.setAttribute("aria-label", "Remove " + c.name);
+      up.disabled = idx === 0; dn.disabled = idx === settings.categories.length - 1; del.disabled = c.name === "Other";
+      up.addEventListener("click", function(){ moveCategory(idx, -1); });
+      dn.addEventListener("click", function(){ moveCategory(idx, 1); });
+      del.addEventListener("click", function(){ removingCat = (removingCat === c.name ? null : c.name); editingCat = null; renderCatSettings(); });
+      row.appendChild(eb); row.appendChild(inp); row.appendChild(up); row.appendChild(dn); row.appendChild(del);
+      wrap.appendChild(row);
+
+      if (editingCat === c.name){
+        var ed = mk("div", "set-edit");
+        var ep = mk("div", "set-pick"), cp = mk("div", "set-pick");
+        EMOJI_CHOICES.forEach(function(em){
+          var b = mk("button", em === c.emoji ? "on" : "", em); b.type = "button"; b.setAttribute("aria-label", "Emoji " + em);
+          b.addEventListener("click", function(){ c.emoji = em; saveSettings(); categoriesChanged(); });
+          ep.appendChild(b);
+        });
+        COLOR_CHOICES.forEach(function(col){
+          var b = mk("button", "col" + (col.toLowerCase() === c.color.toLowerCase() ? " on" : "")); b.type = "button";
+          b.style.background = col; b.setAttribute("aria-label", "Colour " + col);
+          b.addEventListener("click", function(){ c.color = col; saveSettings(); categoriesChanged(); });
+          cp.appendChild(b);
+        });
+        ed.appendChild(ep); ed.appendChild(cp); wrap.appendChild(ed);
+      }
+      if (removingCat === c.name){
+        var n = countUsing(c.name);
+        var mv = mk("div", "set-move");
+        mv.appendChild(mk("div", "", n ? n + (n === 1 ? " entry uses " : " entries use ") + c.name + ". Move " + (n === 1 ? "it" : "them") + " to:" : "No entries use " + c.name + ". Move remembered merchants to:"));
+        var sel = mk("select", "cat"); sel.setAttribute("aria-label", "Move entries to");
+        settings.categories.forEach(function(o){
+          if (o.name === c.name) return;
+          var op = document.createElement("option"); op.value = op.textContent = o.name; sel.appendChild(op);
+        });
+        sel.value = "Other";
+        var acts = mk("div", "acts");
+        var ok = mk("button", "btn btn-primary", "Move and remove"), no = mk("button", "btn btn-ghost", "Cancel");
+        ok.type = no.type = "button";
+        ok.addEventListener("click", function(){ removeCategory(idx, sel.value); });
+        no.addEventListener("click", function(){ removingCat = null; renderCatSettings(); });
+        acts.appendChild(ok); acts.appendChild(no);
+        mv.appendChild(sel); mv.appendChild(acts); wrap.appendChild(mv);
+      }
+      setCatList.appendChild(wrap);
+    });
+  }
+  function addCategory(){
+    var name = setCatNew.value.trim(), err = nameError(name, -1);
+    if (err){ setCatErr.textContent = err; return; }
+    setCatErr.textContent = "";
+    var other = settings.categories.length - 1; // keep Other last when it is last
+    var cat = { name:name, emoji:"🏷️", color:COLOR_CHOICES[settings.categories.length % COLOR_CHOICES.length] };
+    if (settings.categories[other].name === "Other") settings.categories.splice(other, 0, cat); else settings.categories.push(cat);
+    setCatNew.value = "";
+    editingCat = name;
+    saveSettings(); categoriesChanged();
+    toast("Category added");
+  }
+  document.getElementById("setCatAdd").addEventListener("click", addCategory);
+  setCatNew.addEventListener("keydown", function(ev){ if (ev.key === "Enter"){ ev.preventDefault(); addCategory(); } });
+
+  var setAccentEl = document.getElementById("setAccent");
+  function renderAccents(){
+    setAccentEl.textContent = "";
+    ACCENTS.forEach(function(a){
+      var b = mk("button", a.id === settings.accent ? "on" : ""); b.type = "button";
+      b.style.background = a.light ? a.light[0] : "#8b2fc9";
+      b.setAttribute("aria-label", a.label + " accent"); b.setAttribute("aria-pressed", a.id === settings.accent ? "true" : "false");
+      b.addEventListener("click", function(){ settings.accent = a.id; saveSettings(); applyAccent(); renderAccents(); });
+      setAccentEl.appendChild(b);
+    });
+  }
+
+  function openSettings(){
+    editingCat = null; removingCat = null; setCatErr.textContent = "";
+    renderCatSettings(); renderAccents(); applyTheme();
+    settingsEl.hidden = false; document.body.classList.add("settings-open");
+    document.getElementById("settingsClose").focus();
+  }
+  function closeSettings(){
+    settingsEl.hidden = true; document.body.classList.remove("settings-open");
+    settingsBtn.focus();
+  }
+  settingsBtn.addEventListener("click", openSettings);
+  document.getElementById("settingsClose").addEventListener("click", closeSettings);
+  document.addEventListener("keydown", function(ev){ if (ev.key === "Escape" && !settingsEl.hidden) closeSettings(); });
 
   renderLog();
 })();
