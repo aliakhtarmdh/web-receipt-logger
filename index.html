@@ -76,6 +76,8 @@
   .note-input{width:100%;margin-top:10px}
   .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;font-size:.9rem;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
   .toast.show{opacity:1}
+  .toast.has-action{pointer-events:auto}
+  .toast button{margin-left:12px;background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:99px;padding:3px 12px;font:inherit;font-weight:800;cursor:pointer}
   .theme-btn{background:var(--card);border:2px solid var(--wood);color:var(--ink);border-radius:99px;padding:6px 14px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
   .theme-btn:hover{border-color:var(--accent);color:var(--accent)}
 
@@ -503,9 +505,17 @@
   var rangeEntries = [];
 
   var toastEl = document.getElementById("toast"), toastTimer;
-  function toast(msg){
+  // action (optional): { label, fn } adds a button to the toast, for Undo.
+  function toast(msg, action){
     toastEl.textContent = msg; toastEl.classList.add("show");
-    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2200);
+    toastEl.classList.toggle("has-action", !!action);
+    if (action){
+      var ab = document.createElement("button");
+      ab.type = "button"; ab.textContent = action.label;
+      ab.addEventListener("click", function(){ toastEl.classList.remove("show", "has-action"); clearTimeout(toastTimer); action.fn(); });
+      toastEl.appendChild(ab);
+    }
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ toastEl.classList.remove("show", "has-action"); }, action ? 8000 : 2200);
   }
   function monthLabel(dstr){ return new Date(dstr + "T00:00:00").toLocaleDateString("en-MY",{month:"long",year:"numeric"}); }
   function prettyDate(dstr){ return new Date(dstr+"T00:00:00").toLocaleDateString("en-MY",{day:"numeric",month:"short"}); }
@@ -1021,23 +1031,45 @@
   function findReceiptMatches(p){
     if (p.currency !== "MYR") return [];
     var day = localIso(new Date(p.timestamp));
+    // Only Entries with a merchant (made from a receipt or edited) can match; the sample/demo Entries have none.
     return entries.filter(function(e){
-      return e && e.source !== "wallet" && !e.linkedKey && typeof e.amount === "number" &&
+      return e && e.merchant && e.source !== "wallet" && !e.linkedKey && typeof e.amount === "number" &&
         Math.abs(e.amount - p.amount) <= 0.0100001 && typeof e.date === "string" && dayDiff(e.date, day) <= 1;
     }).sort(function(a, b){
       return (dayDiff(a.date, day) - dayDiff(b.date, day)) || (Math.abs(a.amount - p.amount) - Math.abs(b.amount - p.amount));
     });
   }
+  var NOTE_MAX = 500;
   function linkPendingToEntry(p, e){
     var tag = "Apple Pay" + (p.card ? " \u00b7 " + p.card : "");
-    e.note = e.note ? e.note + " \u00b7 " + tag : tag;
-    if (!e.merchant) e.merchant = ((typeof p.name === "string" && p.name.trim()) ? p.name.trim() : p.merchant).slice(0, 100);
+    var prev = { note: e.note, merchant: e.merchant, hadCat: Object.prototype.hasOwnProperty.call(merchantCats, merchantKey(p.merchant)), cat: merchantCats[merchantKey(p.merchant)] };
+    var invIdx = inbox.indexOf(p);
+    if (e.note){
+      var sep = " \u00b7 ", room = NOTE_MAX - sep.length - tag.length;
+      e.note = (room > 0 ? e.note.slice(0, room) : "") + sep + tag;
+      if (room <= 0) e.note = tag.slice(0, NOTE_MAX);
+    } else e.note = tag.slice(0, NOTE_MAX);
+    if (!e.merchant) e.merchant = ((typeof p.name === "string" && p.name.trim()) ? p.name.trim() : (rememberedName(p.merchant) || p.merchant)).slice(0, 100);
     e.linkedKey = p.key;
+    rememberCategory(p.merchant, validCategory(e.category) ? e.category : "Other");
     inbox = inbox.filter(function(x){ return x.key !== p.key; });
     markSeen(p.key);
     saveEntries(); saveInbox();
     renderInbox(); renderLog();
-    toast("Linked to your receipt");
+    toast("Linked to your receipt", { label: "Undo", fn: function(){
+      if (entries.indexOf(e) === -1) return;
+      e.note = prev.note;
+      if (prev.merchant === undefined) delete e.merchant; else e.merchant = prev.merchant;
+      delete e.linkedKey;
+      if (!inbox.some(function(x){ return x.key === p.key; })) inbox.splice(Math.min(Math.max(invIdx, 0), inbox.length), 0, p);
+      var si = seen.lastIndexOf(p.key);
+      if (si !== -1){ seen.splice(si, 1); writeStore(SEEN_KEY, seen); }
+      if (prev.hadCat) merchantCats[merchantKey(p.merchant)] = prev.cat; else delete merchantCats[merchantKey(p.merchant)];
+      writeStore(MERCHANT_CAT_KEY, merchantCats);
+      saveEntries(); saveInbox();
+      renderInbox(); renderLog();
+      toast("Link undone");
+    }});
   }
   function buildMatchCallout(p){
     if (matchSkip[p.key]) return null;
@@ -1316,6 +1348,10 @@
       clean = { id: 0, date: e.date, category: (CATEGORIES.indexOf(e.category) === -1 ? "Other" : e.category), amount: e.amount, note: e.note || "" };
       if (e.merchant) clean.merchant = e.merchant;
       if (e.source) clean.source = e.source;
+      if (e.linkedKey !== undefined){
+        if (!cleanStr(e.linkedKey, 200)) return { error: "Entry " + (i+1) + " has a bad linked key" };
+        if (e.linkedKey) clean.linkedKey = e.linkedKey;
+      }
       if (e.items !== undefined){
         if (!Array.isArray(e.items) || e.items.length > 100) return { error: "Entry " + (i+1) + " has bad items" };
         row = [];
