@@ -54,7 +54,7 @@
   @media(max-width:560px){.capture-grid{grid-template-columns:1fr}}
   .dropzone{border:3px dashed var(--wood);border-radius:16px;padding:26px 14px;text-align:center;cursor:pointer;transition:background .15s;background:var(--bg)}
   .dropzone:hover,.dropzone.drag{background:var(--board)}
-  .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--wood-dark);color:#fff;padding:10px 18px;border-radius:99px;font-size:.9rem;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9;font-weight:700}
+  .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--wood-dark);color:#fff;padding:10px 18px;border-radius:99px;font-size:.9rem;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30;font-weight:700}
   .dropzone .big{font-size:1.9rem}
   .dropzone p{font-size:.9rem;color:var(--muted);margin-top:6px}
   .btn-dice{margin-top:10px;display:inline-block;background:var(--accent);color:#fff;border:none;border-bottom:4px solid var(--accent-dark);border-radius:12px;padding:10px 18px;font-size:.95rem;font-weight:800;cursor:pointer}
@@ -74,7 +74,7 @@
   .btn-ghost{background:transparent;border:2px solid var(--line);color:var(--ink)}
   .note-input,select.cat{border:2px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;background:var(--bg);color:var(--ink)}
   .note-input{width:100%;margin-top:10px}
-  .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;font-size:.9rem;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+  .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;font-size:.9rem;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30}
   .toast.show{opacity:1}
   .toast.has-action{pointer-events:auto}
   .toast button{margin-left:12px;background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:99px;padding:3px 12px;font:inherit;font-weight:800;cursor:pointer}
@@ -444,7 +444,7 @@
     if (!raw || typeof raw !== "object") return s;
     if (typeof raw.accent === "string" && ACCENTS.some(function(a){ return a.id === raw.accent; })) s.accent = raw.accent;
     if (!Array.isArray(raw.categories)) return s;
-    var seenNames = {}, cats = [];
+    var seenNames = Object.create(null), cats = []; // no prototype, so a category named "constructor" is not seen as a duplicate
     raw.categories.forEach(function(c){
       if (!c || typeof c.name !== "string") return;
       var n = c.name.trim(), k = n.toLowerCase();
@@ -478,10 +478,12 @@
   // --- state (persisted as JSON in localStorage on this device) ---
   var STORE_KEY = "r2e.entries.v1";
   function sampleEntries(){
+    // The user may have renamed or removed these categories in Settings; fall back to Other.
+    function sc(c){ return validCategory(c) ? c : "Other"; }
     return [
-      { id:1, date: todayOffset(-1),  category:"Food & Drinks", amount:18.50, note:"Nasi lemak + teh tarik at Village Park" },
-      { id:2, date: todayOffset(-4),  category:"Groceries",     amount:74.30, note:"Weekly groceries at Lotus's Mutiara Damansara" },
-      { id:3, date: todayOffset(-9),  category:"Transport",     amount:32.00, note:"Grab rides to KL Sentral" }
+      { id:1, date: todayOffset(-1),  category:sc("Food & Drinks"), amount:18.50, note:"Nasi lemak + teh tarik at Village Park" },
+      { id:2, date: todayOffset(-4),  category:sc("Groceries"),     amount:74.30, note:"Weekly groceries at Lotus's Mutiara Damansara" },
+      { id:3, date: todayOffset(-9),  category:sc("Transport"),     amount:32.00, note:"Grab rides to KL Sentral" }
     ];
   }
   function loadEntries(){
@@ -1520,9 +1522,10 @@
   var editingCat = null;   // name of the category whose emoji/colour picker is open
   var removingCat = null;  // name of the category in the "move entries to..." step
 
+  // Returns true when saved. Shows an error toast when not.
   function saveSettings(){
-    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
-    catch(err){ toast("Could not save settings — storage unavailable"); }
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); return true; }
+    catch(err){ toast("Could not save settings — storage unavailable"); return false; }
   }
   function mk(tag, cls, text){
     var n = document.createElement(tag);
@@ -1545,11 +1548,12 @@
     sel.value = validCategory(keep) ? keep : "Other";
   }
   // Re-read the stored list everywhere it is shown.
-  function categoriesChanged(){
+  // keepList: leave the Settings list DOM alone (a rename must not rebuild the row the user is about to click).
+  function categoriesChanged(keepList){
     syncCategoryMaps();
     fillCategorySelect(xCat, pending ? pending.category : xCat.value);
     renderInbox(); renderLog(); renderBoard(); renderExportPreview();
-    renderCatSettings();
+    if (!keepList) renderCatSettings();
   }
   function countUsing(name){
     return entries.filter(function(e){ return e.category === name; }).length;
@@ -1570,10 +1574,20 @@
     var err = nameError(name, idx);
     if (err){ setCatErr.textContent = err; input.value = c.name; return; }
     setCatErr.textContent = "";
-    recategorize(c.name, name);
-    if (editingCat === c.name) editingCat = name;
+    var oldName = c.name;
     c.name = name;
-    saveSettings(); categoriesChanged();
+    if (!saveSettings()){ c.name = oldName; input.value = oldName; return; } // settings first: nothing else changes if this fails
+    recategorize(oldName, name);
+    if (editingCat === oldName) editingCat = name;
+    // Update only this row. Rebuilding the list on blur would replace the button the user is clicking and swallow that click.
+    var row = input.parentNode;
+    if (row && row.children.length >= 5){
+      row.children[0].setAttribute("aria-label", "Change emoji and colour for " + name);
+      row.children[2].setAttribute("aria-label", "Move " + name + " up");
+      row.children[3].setAttribute("aria-label", "Move " + name + " down");
+      row.children[4].setAttribute("aria-label", "Remove " + name);
+    }
+    categoriesChanged(removingCat === null); // an open "move to" panel lists names, so that case still rebuilds
     toast("Category renamed");
   }
   function moveCategory(idx, dir){
@@ -1585,10 +1599,11 @@
   function removeCategory(idx, target){
     var c = settings.categories[idx];
     if (c.name === "Other" || target === c.name || !validCategory(target)) return;
-    recategorize(c.name, target);
     settings.categories.splice(idx, 1);
+    if (!saveSettings()){ settings.categories.splice(idx, 0, c); return; } // settings first: abort untouched on failure
+    recategorize(c.name, target);
     removingCat = null; editingCat = null;
-    saveSettings(); categoriesChanged();
+    categoriesChanged();
     toast("Category removed");
   }
   function renderCatSettings(){
