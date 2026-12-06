@@ -43,8 +43,8 @@ App --POST /ack (READ_TOKEN)--> Worker deletes pulled items
 - Elements are found by `id`. Keep ids stable when editing markup.
 - Rendering is imperative (`renderBoard`, `renderLog`, `renderInbox`, `renderExportPreview` rebuild DOM from state).
 - Anything from outside the app (Inbox items, merchant names) must be set with `textContent`, never `innerHTML`.
-- localStorage keys are versioned (`r2e.entries.v1`, `r2e.theme.v1`, `r2e.sync.v1`, `r2e.inbox.v1`, `r2e.seen.v1`, `r2e.merchantcat.v1`, `r2e.merchantname.v1`). Bump the version or migrate when a stored shape changes. All access is wrapped in try/catch.
-- Entry shape: `{ id, date (YYYY-MM-DD), category, amount (RM), note, merchant?, items?, source? }`. Categories come from `CATEGORIES`.
+- localStorage keys are versioned (`r2e.entries.v1`, `r2e.theme.v1`, `r2e.sync.v1`, `r2e.inbox.v1`, `r2e.seen.v1`, `r2e.merchantcat.v1`, `r2e.merchantname.v1`, `r2e.settings.v1`, `r2e.lastbackup.v1`). Bump the version or migrate when a stored shape changes. All access is wrapped in try/catch.
+- Entry shape: `{ id, date (YYYY-MM-DD), category, amount (RM), note, merchant?, items?, source?, linkedKey? }`. Categories come from `CATEGORIES`.
 - A Content-Security-Policy meta tag limits network access to the site and `*.workers.dev`. Update it if a new origin is needed. The service worker only handles same-origin GETs (network-first), so Inbox requests are never cached. If you change the shell file list in `sw.js`, bump `CACHE`.
 - CSS lives in one `<style>` block with `/* = section = */` headings, uses the `:root` variables, and adds `body.dark` overrides. Layout is mobile-first (breakpoint about 560px). Keep `index.html` saved as UTF-8 (it contains emoji).
 
