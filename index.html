@@ -154,7 +154,7 @@
   .inbox-card{margin-bottom:16px;border:2px solid var(--wood);border-radius:14px;padding:14px;background:var(--bg)}
   .inbox-item{padding:10px 0;border-bottom:1px dashed var(--wood);display:flex;flex-direction:column;gap:8px}
   .inbox-item:last-child{border-bottom:none}
-  .inbox-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+  .inbox-top{display:flex;justify-content:space-between;gap:10px;align-items:center}
   .inbox-top .amt-e{font-weight:800;white-space:nowrap}
   .inbox-meta{color:var(--muted);font-size:.85rem}
   .inbox-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -807,7 +807,7 @@
       var name = document.createElement("input");
       name.type = "text"; name.className = "merchant-name"; name.maxLength = 100;
       name.setAttribute("aria-label", "Merchant name");
-      name.value = typeof p.name === "string" ? p.name : (rememberedName(p.merchant) || p.merchant);
+      name.value = (typeof p.name === "string" && p.name.trim()) ? p.name : (rememberedName(p.merchant) || p.merchant);
       var amt = document.createElement("span");
       amt.className = "amt-e";
       amt.textContent = foreign ? p.currency + " " + p.amount.toFixed(2) : rm(p.amount);
@@ -827,17 +827,18 @@
       resetBtn.type = "button"; resetBtn.textContent = "Reset";
       var remLabel = document.createElement("label");
       var remBox = document.createElement("input");
-      remBox.type = "checkbox"; remBox.checked = true;
+      remBox.type = "checkbox"; remBox.checked = p.remember !== false;
       remLabel.appendChild(remBox);
       remLabel.appendChild(document.createTextNode("Remember this name"));
       orig.appendChild(origTxt); orig.appendChild(resetBtn); orig.appendChild(remLabel);
-      function chosenName(){ return name.value.trim() || p.merchant; }
+      function chosenName(){ return name.value.trim().slice(0, 100) || p.merchant; }
       function syncOrig(){ orig.hidden = chosenName() === p.merchant; }
-      name.addEventListener("input", function(){ p.name = name.value; syncOrig(); });
-      name.addEventListener("change", function(){ saveInbox(); });
+      name.addEventListener("input", function(){ p.name = name.value; saveInbox(); syncOrig(); });
+      name.addEventListener("change", function(){ if (!name.value.trim()){ name.value = chosenName(); p.name = name.value; saveInbox(); } syncOrig(); });
+      remBox.addEventListener("change", function(){ p.remember = remBox.checked; saveInbox(); });
+      // Reset only changes this Pending Entry; the stored rename is dropped when the entry is added with the original name.
       resetBtn.addEventListener("click", function(){
-        name.value = p.merchant; p.name = p.merchant; forgetName(p.merchant);
-        saveInbox(); syncOrig();
+        name.value = p.merchant; p.name = p.merchant; saveInbox(); syncOrig();
       });
       syncOrig();
 
