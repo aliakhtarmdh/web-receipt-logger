@@ -1479,21 +1479,28 @@
     rememberCategory(p.merchant, validCategory(e.category) ? e.category : "Other");
     inbox = inbox.filter(function(x){ return x.key !== p.key; });
     markSeen(p.key);
+    var mkey = merchantKey(p.merchant);
+    var wrote = { note: e.note, merchant: e.merchant, hasCat: Object.prototype.hasOwnProperty.call(merchantCats, mkey), cat: merchantCats[mkey] };
     saveEntries(); saveInbox();
     renderInbox(); renderLog();
     toast("Linked to your receipt", { label: "Undo", fn: function(){
-      if (entries.indexOf(e) === -1) return;
-      e.note = prev.note;
-      if (prev.merchant === undefined) delete e.merchant; else e.merchant = prev.merchant;
+      if (entries.indexOf(e) === -1 || e.linkedKey !== p.key){ toast("Couldn't undo: that entry changed"); return; }
+      var kept = [];
+      // Only put back what the link wrote; anything the user edited since stays.
+      if (e.note === wrote.note) e.note = prev.note; else kept.push("note");
+      if (e.merchant === wrote.merchant){ if (prev.merchant === undefined) delete e.merchant; else e.merchant = prev.merchant; } else kept.push("merchant");
       delete e.linkedKey;
       if (!inbox.some(function(x){ return x.key === p.key; })) inbox.splice(Math.min(Math.max(invIdx, 0), inbox.length), 0, p);
       var si = seen.lastIndexOf(p.key);
       if (si !== -1){ seen.splice(si, 1); writeStore(SEEN_KEY, seen); }
-      if (prev.hadCat) merchantCats[merchantKey(p.merchant)] = prev.cat; else delete merchantCats[merchantKey(p.merchant)];
-      writeStore(MERCHANT_CAT_KEY, merchantCats);
+      var nowHas = Object.prototype.hasOwnProperty.call(merchantCats, mkey);
+      if (nowHas === wrote.hasCat && merchantCats[mkey] === wrote.cat){
+        if (prev.hadCat) merchantCats[mkey] = prev.cat; else delete merchantCats[mkey];
+        writeStore(MERCHANT_CAT_KEY, merchantCats);
+      } else kept.push("remembered category");
       saveEntries(); saveInbox();
       renderInbox(); renderLog();
-      toast("Link undone");
+      toast(kept.length ? "Link undone. Kept your changed " + kept.join(" and ") : "Link undone");
     }});
   }
   function buildMatchCallout(p){
