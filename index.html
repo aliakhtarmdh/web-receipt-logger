@@ -1857,11 +1857,13 @@
     Object.keys(names).forEach(function(k){ merchantNames[k] = names[k]; });
     if (mode !== "merge") Object.keys(merchantCats).forEach(function(k){ delete merchantCats[k]; });
     Object.keys(r.cats).forEach(function(k){ merchantCats[k] = r.cats[k]; });
+    var budgetFailed = false;
     var mapsOk = writeStore(MERCHANT_NAME_KEY, names) && writeStore(MERCHANT_CAT_KEY, merchantCats);
-    if (r.budget !== undefined && (mode !== "merge" || settings.budget === null)){ settings.budget = cleanBudget(r.budget); saveSettings(); }
+    if (r.budget !== undefined && (mode !== "merge" || settings.budget === null)){ var oldB = settings.budget; settings.budget = cleanBudget(r.budget); if (!saveSettings()){ settings.budget = oldB; budgetFailed = true; } }
     hideRestoreConfirm();
     renderBoard(); renderLog(); if (!exportPreview.hidden) renderExportPreview(); renderInbox();
     if (!mapsOk){ toast("Entries restored, but remembered names and categories could not be saved"); return; }
+    if (budgetFailed){ toast("Entries restored, but the budget could not be saved"); return; }
     toast(mode === "merge" ? "Merged: " + added + " new " + (added === 1 ? "entry" : "entries") : "Restored " + entries.length + (entries.length === 1 ? " entry" : " entries"));
   }
   document.getElementById("restoreReplace").addEventListener("click", function(){ applyRestore("replace"); });
@@ -1995,7 +1997,8 @@
     var j = idx + dir;
     if (j < 0 || j >= settings.categories.length) return;
     var t = settings.categories[idx]; settings.categories[idx] = settings.categories[j]; settings.categories[j] = t;
-    saveSettings(); categoriesChanged();
+    if (!saveSettings()){ t = settings.categories[idx]; settings.categories[idx] = settings.categories[j]; settings.categories[j] = t; return; }
+    categoriesChanged();
   }
   function removeCategory(idx, target){
     var c = settings.categories[idx];
@@ -2038,13 +2041,13 @@
         var ep = mk("div", "set-pick"), cp = mk("div", "set-pick");
         EMOJI_CHOICES.forEach(function(em){
           var b = mk("button", em === c.emoji ? "on" : "", em); b.type = "button"; b.setAttribute("aria-label", "Emoji " + em);
-          b.addEventListener("click", function(){ c.emoji = em; saveSettings(); categoriesChanged(); });
+          b.addEventListener("click", function(){ var old = c.emoji; c.emoji = em; if (!saveSettings()){ c.emoji = old; return; } categoriesChanged(); });
           ep.appendChild(b);
         });
         COLOR_CHOICES.forEach(function(col){
           var b = mk("button", "col" + (col.toLowerCase() === c.color.toLowerCase() ? " on" : "")); b.type = "button";
           b.style.background = col; b.setAttribute("aria-label", "Colour " + col);
-          b.addEventListener("click", function(){ c.color = col; saveSettings(); categoriesChanged(); });
+          b.addEventListener("click", function(){ var old = c.color; c.color = col; if (!saveSettings()){ c.color = old; return; } categoriesChanged(); });
           cp.appendChild(b);
         });
         ed.appendChild(ep); ed.appendChild(cp); wrap.appendChild(ed);
@@ -2076,10 +2079,12 @@
     setCatErr.textContent = "";
     var other = settings.categories.length - 1; // keep Other last when it is last
     var cat = { name:name, emoji:"🏷️", color:COLOR_CHOICES[settings.categories.length % COLOR_CHOICES.length] };
-    if (settings.categories[other].name === "Other") settings.categories.splice(other, 0, cat); else settings.categories.push(cat);
+    var at = settings.categories[other].name === "Other" ? other : settings.categories.length;
+    settings.categories.splice(at, 0, cat);
+    if (!saveSettings()){ settings.categories.splice(at, 1); return; } // keep the typed name so the user can retry
     setCatNew.value = "";
     editingCat = name;
-    saveSettings(); categoriesChanged();
+    categoriesChanged();
     toast("Category added");
   }
   document.getElementById("setCatAdd").addEventListener("click", addCategory);
@@ -2092,7 +2097,7 @@
       var b = mk("button", a.id === settings.accent ? "on" : ""); b.type = "button";
       b.style.background = a.light ? a.light[0] : "#8b2fc9";
       b.setAttribute("aria-label", a.label + " accent"); b.setAttribute("aria-pressed", a.id === settings.accent ? "true" : "false");
-      b.addEventListener("click", function(){ settings.accent = a.id; saveSettings(); applyAccent(); renderAccents(); });
+      b.addEventListener("click", function(){ var old = settings.accent; settings.accent = a.id; if (!saveSettings()){ settings.accent = old; return; } applyAccent(); renderAccents(); });
       setAccentEl.appendChild(b);
     });
   }
@@ -2105,12 +2110,18 @@
     var v = /^\d+(\.\d{1,2})?$/.test(t) ? parseFloat(t) : NaN;
     if (!isFinite(v) || v <= 0){ setBudgetErr.textContent = "Enter a positive amount, like 1500 or 1500.50."; return; }
     if (v > 1e9){ setBudgetErr.textContent = "That amount is too large."; return; }
-    settings.budget = cleanBudget(v); saveSettings(); showBudgetField(); renderBoard(); toast("Budget set to " + rm(settings.budget));
+    var oldBudget = settings.budget;
+    settings.budget = cleanBudget(v);
+    if (!saveSettings()){ settings.budget = oldBudget; return; } // keep the error toast; the field keeps what was typed
+    showBudgetField(); renderBoard(); toast("Budget set to " + rm(settings.budget));
   }
   document.getElementById("setBudgetSave").addEventListener("click", saveBudget);
   setBudgetEl.addEventListener("keydown", function(ev){ if (ev.key === "Enter"){ ev.preventDefault(); saveBudget(); } });
   document.getElementById("setBudgetClear").addEventListener("click", function(){
-    settings.budget = null; saveSettings(); showBudgetField(); renderBoard(); toast("Budget turned off");
+    var oldBudget = settings.budget;
+    settings.budget = null;
+    if (!saveSettings()){ settings.budget = oldBudget; return; }
+    showBudgetField(); renderBoard(); toast("Budget turned off");
   });
   document.getElementById("budgetSetLink").addEventListener("click", function(){ openSettings(); setBudgetEl.focus(); });
 
