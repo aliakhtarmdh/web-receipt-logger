@@ -10,7 +10,7 @@ Not done: matching on a prefix such as `GRAB*`, so names with changing codes sti
 
 ## Feature ideas
 
-Status: mockups shown, none built. Mockup (scratchpad, may be cleared): `/private/tmp/claude-501/s/563619366441/scratchpad/ideas/index.html`
+Status: built on branch `feature/editable-merchant-name` and reviewed (rename, month and search, backup and restore, Settings categories and appearance, receipt matching, Insights with calendar, monthly budget). Not merged or pushed. Still not built: Settings formats, Inbox and Data sections. Mockup (scratchpad, may be cleared): `/private/tmp/claude-501/s/563619366441/scratchpad/ideas/index.html`
 
 Suggested build order: search and filter, back up and restore, Settings (categories first), Insights and calendar, budget, receipt matching.
 
@@ -56,6 +56,14 @@ Suggested build order: search and filter, back up and restore, Settings (categor
 - **Data**: Download backup, Restore from file, and Clear all data with a confirmation. Shares the backup work above.
 - **About**: app version and a link to the privacy note (Entries never leave the device).
 - Suggested order: Categories first (biggest real gain), then Appearance, then Data, then the rest.
+
+### Push notifications (tech debt, not started)
+- Today the app sends no notifications (no `pushManager` or `showNotification` code in the app, service worker or Worker).
+- Most useful: a push when a Wallet Transaction is captured ("RM 12.00 at Starbucks, tap to log it"). Works on iPhone only for the installed home-screen app (iOS 16.4+) after the user taps to allow.
+- Needs: store a push subscription in D1, send an encrypted Web Push from the Worker on `/capture`, VAPID keys as secrets, a `push` handler in `sw.js`, and a CSP check.
+- First test: Web Push encryption may not fit the Worker's free-plan limit (10 ms CPU per request). Try it before building.
+- Privacy: storing a push subscription is new data in the Inbox. Update `docs/adr/0001-hosted-inbox-for-wallet-capture.md` first.
+- Not possible without a server: scheduled reminders or weekly summaries while the app is closed.
 
 ### Not planned
 - Real receipt scanning. Extraction is simulated today. Doing it for real needs an AI service and a backend, which changes the privacy decision in `docs/adr/0001-hosted-inbox-for-wallet-capture.md`.
