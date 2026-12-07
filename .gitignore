@@ -4,3 +4,6 @@ node_modules/
 .env
 
 .playwright-mcp/
+
+# Local research notes, not published to GitHub Pages
+docs/research/
