@@ -54,7 +54,7 @@
   @media(max-width:560px){.capture-grid{grid-template-columns:1fr}}
   .dropzone{border:3px dashed var(--wood);border-radius:16px;padding:26px 14px;text-align:center;cursor:pointer;transition:background .15s;background:var(--bg)}
   .dropzone:hover,.dropzone.drag{background:var(--board)}
-  .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--wood-dark);color:#fff;padding:10px 18px;border-radius:99px;font-size:.9rem;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9;font-weight:700}
+  .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--wood-dark);color:#fff;padding:10px 18px;border-radius:99px;font-size:.9rem;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30;font-weight:700}
   .dropzone .big{font-size:1.9rem}
   .dropzone p{font-size:.9rem;color:var(--muted);margin-top:6px}
   .btn-dice{margin-top:10px;display:inline-block;background:var(--accent);color:#fff;border:none;border-bottom:4px solid var(--accent-dark);border-radius:12px;padding:10px 18px;font-size:.95rem;font-weight:800;cursor:pointer}
@@ -74,8 +74,10 @@
   .btn-ghost{background:transparent;border:2px solid var(--line);color:var(--ink)}
   .note-input,select.cat{border:2px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;background:var(--bg);color:var(--ink)}
   .note-input{width:100%;margin-top:10px}
-  .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;font-size:.9rem;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+  .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;font-size:.9rem;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30}
   .toast.show{opacity:1}
+  .toast.has-action{pointer-events:auto}
+  .toast button{margin-left:12px;background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:99px;padding:3px 12px;font:inherit;font-weight:800;cursor:pointer}
   .theme-btn{background:var(--card);border:2px solid var(--wood);color:var(--ink);border-radius:99px;padding:6px 14px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
   .theme-btn:hover{border-color:var(--accent);color:var(--accent)}
 
@@ -127,6 +129,17 @@
   .edit-row input,.edit-row select{border:2px solid var(--line);border-radius:9px;padding:7px 9px;font:inherit;background:var(--bg);color:var(--ink)}
   .btn-ok{background:var(--green);color:#fff;border-bottom:3px solid #2c5c39}
   .empty-log{color:var(--muted);text-align:center;padding:20px}
+  /* = log month switch and search = */
+  .month-nav{display:flex;align-items:center;gap:8px}
+  .month-nav .icon-btn{padding:3px 11px;font-size:1rem;line-height:1.2;min-height:40px;min-width:40px}
+  .month-nav .icon-btn:disabled{opacity:.35;cursor:default}
+  .log-search{width:100%;border:2px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;background:var(--bg);color:var(--ink);margin-bottom:8px}
+  .log-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:4px;scrollbar-width:none}
+  .log-chips::-webkit-scrollbar{display:none}
+  .log-chip{flex:none;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 11px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;white-space:nowrap}
+  .ins-presets .log-chip{min-height:40px;padding:6px 14px}
+  .log-chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .log-day{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;padding:12px 4px 2px}
 
   /* = export = */
   .export-grid{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
@@ -154,19 +167,131 @@
   .inbox-card{margin-bottom:16px;border:2px solid var(--wood);border-radius:14px;padding:14px;background:var(--bg)}
   .inbox-item{padding:10px 0;border-bottom:1px dashed var(--wood);display:flex;flex-direction:column;gap:8px}
   .inbox-item:last-child{border-bottom:none}
-  .inbox-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+  .inbox-top{display:flex;justify-content:space-between;gap:10px;align-items:center}
   .inbox-top .amt-e{font-weight:800;white-space:nowrap}
   .inbox-meta{color:var(--muted);font-size:.85rem}
   .inbox-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .inbox-controls select,.inbox-controls input{border:2px solid var(--line);border-radius:9px;padding:7px 9px;font:inherit;background:var(--card);color:var(--ink);min-width:0}
   .inbox-controls input{width:130px}
+  /* = receipt match callout (Pending Entry vs existing receipt Entry) = */
+  .match-callout{border:2px solid var(--accent);border-radius:12px;padding:10px 12px;background:var(--card);display:flex;flex-direction:column;gap:8px}
+  .match-callout .match-text{font-size:.9rem}
+  .match-callout .match-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .match-callout .match-next{background:none;border:none;color:var(--accent);font:inherit;font-size:.82rem;font-weight:700;text-decoration:underline;cursor:pointer;padding:4px}
+  body.dark .match-callout{border-color:var(--wood)}
+  body.dark .match-callout .match-next{color:var(--wood-dark)}
   .inbox-empty{color:var(--muted);font-size:.9rem;padding:6px 0}
+  .inbox-top input.merchant-name{flex:1;min-width:0;border:2px solid var(--line);border-radius:9px;padding:7px 9px;font:inherit;font-weight:800;background:var(--card);color:var(--ink)}
+  .inbox-top input.merchant-name:focus{border-color:var(--accent);outline:none}
+  .inbox-orig[hidden]{display:none}
+  .inbox-orig{display:flex;gap:10px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:.82rem}
+  .inbox-orig button{background:none;border:none;color:var(--accent);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:0}
+  .inbox-orig label{display:flex;gap:5px;align-items:center;cursor:pointer}
   .badge{position:absolute;top:0;right:calc(50% - 26px);min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--danger);color:#fff;font-size:.7rem;font-weight:800;line-height:18px;text-align:center}
   .tabbar button{position:relative}
+  /* = backup and restore = */
+  .backup-card{margin-top:22px;padding:14px;border:2px dashed var(--line);border-radius:14px}
+  .backup-card h3{margin-bottom:4px}
+  .backup-card p{color:var(--muted);font-size:.9rem;margin-bottom:10px}
+  .backup-card .xp-actions{margin-top:10px}
+  .restore-confirm{margin-top:12px;padding:12px;border:2px solid var(--danger);border-radius:12px}
+  .restore-confirm p{color:var(--ink);margin-bottom:6px}
+  .restore-confirm[hidden]{display:none}
+  .restore-confirm .restore-warn{display:block;color:var(--danger);font-weight:900;margin-bottom:6px}
   .sync-settings{margin-top:22px;font-size:.85rem;color:var(--muted)}
   .sync-settings summary{cursor:pointer;font-weight:700}
   .sync-settings .note-input{margin-top:8px}
   .sync-settings .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  /* = budget = */
+  .budget{margin:10px 4px 0}
+  .budget-bar{height:12px;border-radius:99px;background:var(--board);border:2px solid var(--wood);overflow:hidden}
+  .budget-bar i{display:block;height:100%;width:0;background:var(--green);border-radius:99px;transition:width .3s}
+  .budget.warn .budget-bar i{background:#f5b942}
+  .budget.over .budget-bar i{background:var(--danger)}
+  .budget-txt{display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:.78rem;font-weight:800;color:var(--muted)}
+  .budget.over .budget-left{color:var(--danger)}
+  .budget-set{background:none;border:none;font:inherit;font-size:.78rem;font-weight:800;color:var(--accent);text-decoration:underline;cursor:pointer;padding:4px 0}
+
+  /* = insights = */
+  .ins-seg{display:grid;grid-template-columns:1fr 1fr;background:var(--board);border-radius:12px;padding:3px;gap:2px;margin-bottom:12px}
+  .ins-seg button{border:none;background:transparent;border-radius:9px;padding:9px 4px;font:inherit;font-weight:800;font-size:.9rem;color:var(--muted);cursor:pointer}
+  .ins-seg button.on{background:var(--card);color:var(--accent);box-shadow:0 2px 0 var(--line)}
+  .ins-view[hidden]{display:none}
+  .donut-wrap{display:flex;justify-content:center;margin:8px 0}
+  .donut{width:200px;height:200px;max-width:100%}
+  .donut-total{font-size:11px;fill:var(--muted);font-weight:700}
+  .donut-amt{font-size:16px;fill:var(--ink);font-weight:900}
+  .ins-cmp{background:var(--board);border-radius:12px;padding:10px 12px;font-size:.88rem;font-weight:700;margin-bottom:8px}
+  .ins-cmp .up,.ins-row .dl.up{color:var(--danger)}
+  .ins-cmp .down,.ins-row .dl.down{color:var(--green)}
+  .ins-row{display:grid;grid-template-columns:14px 1fr auto auto;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:.85rem}
+  .ins-row .sw{width:12px;height:12px;border-radius:4px}
+  .ins-row .ia{font-weight:800}
+  .ins-row .dl{font-size:.72rem;font-weight:800;min-width:84px;text-align:right;color:var(--muted)}
+  .ins-presets{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+  .ins-custom{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .ins-custom[hidden]{display:none}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;user-select:none;-webkit-user-select:none}
+  .cal-dow{text-align:center;font-size:.68rem;font-weight:800;color:var(--muted);text-transform:uppercase;padding:2px 0}
+  .cal-cell{position:relative;aspect-ratio:1/1.05;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;padding:0;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+  .cal-cell.blank{border:none;background:transparent;cursor:default}
+  .cal-cell .shade{position:absolute;inset:0;background:var(--accent)}
+  .cal-cell .dn,.cal-cell .dt{position:relative;z-index:1}
+  .cal-cell .dn{font-size:.72rem;font-weight:800;padding-top:2px}
+  .cal-cell .dt{font-size:.58rem;font-weight:800;padding-bottom:3px;min-height:1em}
+  .cal-cell.heavy{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55)}
+  .cal-cell.today .dn{text-decoration:underline}
+  .cal-cell.inr{border-color:var(--accent-dark)}
+  .cal-cell.edge{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+  .ins-sum{background:var(--board);border:2px solid var(--wood);border-radius:14px;padding:12px;margin-top:12px}
+  .ins-sum h3{font-size:.95rem;margin-bottom:8px}
+  .ins-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .ins-stats .k{font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:800}
+  .ins-stats .v{font-size:.95rem;font-weight:900}
+  .ins-day{list-style:none;margin-top:10px}
+  .ins-day li{display:flex;gap:8px;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line);font-size:.85rem}
+  .ins-day .t{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+  .ins-empty{color:var(--muted);font-size:.88rem;text-align:center;padding:10px 0}
+  /* = settings screen = */
+  .gear-btn{background:var(--card);border:2px solid var(--wood);color:var(--ink);border-radius:99px;width:36px;height:34px;font-size:1rem;cursor:pointer;line-height:1}
+  .gear-btn:hover{border-color:var(--accent)}
+  .hdr-actions{display:flex;gap:8px;align-items:center;flex:none}
+  body.settings-open{overflow:hidden}
+  .settings{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .settings[hidden]{display:none}
+  .settings-inner{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+  .settings-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+  .settings-top h2{font-size:1.4rem;font-weight:900}
+  .set-grp{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:14px;padding:12px 14px}
+  .set-grp h3{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;font-weight:900;color:var(--muted);margin-bottom:8px}
+  .set-hint{font-size:.78rem;color:var(--muted);font-weight:600;margin:4px 0 8px}
+  .set-err{font-size:.8rem;color:var(--danger);font-weight:700;min-height:1.2em;margin-top:6px}
+  .set-cat{border-top:1px solid var(--line);padding:8px 0}
+  .set-cat:first-child{border-top:none}
+  .set-cat-row{display:flex;align-items:center;gap:6px}
+  .set-emoji{flex:none;width:40px;height:40px;border-radius:12px;border:2px solid var(--wood);background:var(--board);font-size:1.2rem;cursor:pointer;position:relative}
+  .set-emoji i{position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border-radius:50%;border:2px solid var(--card)}
+  .set-name{flex:1;min-width:0;border:2px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-weight:700;background:var(--bg);color:var(--ink)}
+  .set-name:focus{outline:none;border-color:var(--accent)}
+  .set-name[readonly]{opacity:.7}
+  .set-ib{flex:none;width:34px;height:34px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--ink);font-size:.9rem;font-weight:800;cursor:pointer}
+  .set-ib:disabled{opacity:.3;cursor:default}
+  .set-ib.del{color:var(--danger)}
+  .set-edit{margin:8px 0 2px 46px;display:grid;gap:8px}
+  .set-pick{display:flex;flex-wrap:wrap;gap:6px}
+  .set-pick button{width:36px;height:36px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-size:1.1rem;cursor:pointer}
+  .set-pick button.on{border-color:var(--accent);background:var(--board)}
+  .set-pick button.col{border-radius:50%;border:2px solid transparent}
+  .set-pick button.col.on{outline:3px solid var(--ink);outline-offset:2px}
+  .set-move{margin:8px 0 2px 46px;background:var(--board);border-radius:12px;padding:10px;display:grid;gap:8px;font-size:.85rem;font-weight:700}
+  .set-move .acts{display:flex;gap:8px;flex-wrap:wrap}
+  .set-add{display:flex;gap:8px;margin-top:10px}
+  .seg3{display:grid;grid-template-columns:repeat(3,1fr);background:var(--board);border-radius:12px;padding:3px;gap:2px}
+  .seg3 button{border:none;background:transparent;border-radius:9px;padding:9px 4px;font:inherit;font-weight:800;font-size:.85rem;color:var(--muted);cursor:pointer}
+  .seg3 button.on{background:var(--card);color:var(--accent);box-shadow:0 2px 0 var(--line)}
+  .acc-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
+  .acc-row button{width:36px;height:36px;border-radius:50%;border:2px solid transparent;cursor:pointer}
+  .acc-row button.on{outline:3px solid var(--ink);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -177,7 +302,10 @@
         <h1>Receipt to Expense Log</h1>
         <p>The month is a game board — every receipt you log moves your pawn forward. 🎲</p>
       </div>
-      <button class="theme-btn" id="themeBtn" type="button" title="Toggle dark mode">🌙 Dark</button>
+      <div class="hdr-actions">
+        <button class="theme-btn" id="themeBtn" type="button" title="Toggle dark mode">🌙 Dark</button>
+        <button class="gear-btn" id="settingsBtn" type="button" title="Settings" aria-label="Settings">⚙️</button>
+      </div>
     </div>
   </header>
 
@@ -235,16 +363,78 @@
       <span id="boardStats">—</span>
       <span class="days" id="boardDays"></span>
     </div>
+    <div class="budget" id="budgetBox" hidden>
+      <div class="budget-bar" id="budgetBar" role="progressbar" aria-label="Monthly budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="budgetFill"></i></div>
+      <div class="budget-txt"><span class="budget-left" id="budgetLeft"></span><span id="budgetDays"></span></div>
+    </div>
+    <div class="budget" id="budgetPrompt" style="margin-top:6px"><button class="budget-set" id="budgetSetLink" type="button">Set a monthly budget</button></div>
     <div class="month-title" style="margin-top:14px">
-      <strong id="monthLabel">—</strong>
+      <span class="month-nav">
+        <button class="icon-btn" type="button" id="monthPrev" aria-label="Previous month">‹</button>
+        <strong id="monthLabel">—</strong>
+        <button class="icon-btn" type="button" id="monthNext" aria-label="Next month">›</button>
+      </span>
       <span class="month-total" id="monthTotal"></span>
     </div>
+    <!-- log search and filter -->
+    <input type="search" class="log-search" id="logSearch" placeholder="Search merchant or note" aria-label="Search entries">
+    <div class="log-chips" id="logChips"></div>
     <ul class="log" id="logList"></ul>
   </section>
 
-  <!-- 3. EXPORT REPORT -->
+  <!-- 3. INSIGHTS -->
+  <section id="sec-insights">
+    <div class="sec-head"><span class="sec-num">3</span><h2>Insights</h2></div>
+    <div class="ins-seg" role="group" aria-label="Insights view">
+      <button type="button" id="insTabCat" class="on">Categories</button>
+      <button type="button" id="insTabCal">Calendar</button>
+    </div>
+    <div class="month-title">
+      <span class="month-nav">
+        <button class="icon-btn" type="button" id="insPrev" aria-label="Previous month">‹</button>
+        <strong id="insLabel">—</strong>
+        <button class="icon-btn" type="button" id="insNext" aria-label="Next month">›</button>
+      </span>
+      <span class="month-total" id="insTotal"></span>
+    </div>
+    <div class="ins-view" id="insCatView">
+      <div class="donut-wrap" id="insDonut"></div>
+      <div class="ins-cmp" id="insCmp"></div>
+      <div id="insCatList"></div>
+    </div>
+    <div class="ins-view" id="insCalView" hidden>
+      <div class="ins-presets" role="group" aria-label="Date range">
+        <button class="log-chip" type="button" data-preset="week">This week</button>
+        <button class="log-chip" type="button" data-preset="month">This month</button>
+        <button class="log-chip" type="button" data-preset="30">Last 30 days</button>
+        <button class="log-chip" type="button" data-preset="custom">Custom</button>
+      </div>
+      <div class="ins-custom" id="insCustom" hidden>
+        <div><div class="label">From</div><input type="date" id="insFrom" class="note-input" style="margin-top:0"></div>
+        <div><div class="label">To</div><input type="date" id="insTo" class="note-input" style="margin-top:0"></div>
+      </div>
+      <div class="cal-grid" id="insCal"></div>
+      <p class="hint" id="insHint" style="margin:8px 0 0">Tap a day, then tap another to pick a range. On a mouse you can also drag.</p>
+      <div class="ins-sum" id="insSum" hidden>
+        <h3 id="insSumTitle"></h3>
+        <div class="ins-stats">
+          <div><div class="k">Total</div><div class="v" id="insSTotal"></div></div>
+          <div><div class="k">Entries</div><div class="v" id="insSCount"></div></div>
+          <div><div class="k">Average per day</div><div class="v" id="insSAvg"></div></div>
+          <div><div class="k">Top day</div><div class="v" id="insSTop"></div></div>
+        </div>
+        <div class="xp-actions">
+          <button class="btn btn-primary" id="insExport" type="button">Export this range</button>
+          <button class="btn btn-ghost" id="insSee" type="button">See entries</button>
+        </div>
+        <ul class="ins-day" id="insDayList"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. EXPORT REPORT -->
   <section id="sec-export">
-    <div class="sec-head"><span class="sec-num">3</span><h2>Export the score sheet</h2></div>
+    <div class="sec-head"><span class="sec-num">4</span><h2>Export the score sheet</h2></div>
     <p class="hint">Pick a start and end date, check the matching entries, then export.</p>
     <div class="export-grid">
       <div><div class="label">Start date</div><input type="date" id="startDate" class="note-input" style="margin-top:0"></div>
@@ -263,6 +453,26 @@
         <button class="btn btn-ghost" id="copyBtn" type="button">Copy as text</button>
       </div>
     </div>
+
+    <!-- Backup and restore -->
+    <div class="backup-card" id="backupCard">
+      <h3>Back up your log</h3>
+      <p>Your entries live only on this device. <span id="lastBackup">Last backup: never</span></p>
+      <div class="xp-actions">
+        <button class="btn btn-primary" id="backupBtn" type="button">Download backup</button>
+        <button class="btn btn-ghost" id="restoreBtn" type="button">Restore from file</button>
+        <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+      </div>
+      <div class="restore-confirm" id="restoreConfirm" hidden>
+        <p id="restoreMsg"></p>
+        <div class="xp-actions">
+          <button class="btn btn-primary" id="restoreReplace" type="button">Replace</button>
+          <button class="btn btn-ghost" id="restoreMerge" type="button">Merge</button>
+          <button class="btn btn-ghost" id="restoreCancel" type="button">Cancel</button>
+        </div>
+      </div>
+      <p class="hint" style="margin:8px 0 0">The backup holds entries and remembered merchants only. It never includes your Inbox URL or token.</p>
+    </div>
   </section>
 
   <details class="sync-settings" id="syncSettings">
@@ -277,9 +487,49 @@
   </details>
   <p class="foot">Demo app — sample data only. Your log is saved privately on this device. <button class="reset-link" id="resetBtn" type="button">Reset to sample data</button></p>
 </div>
+<!-- SETTINGS (overlay, opened from the gear button in the header) -->
+<div class="settings" id="settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+  <div class="settings-inner">
+    <div class="settings-top">
+      <h2 id="settingsTitle">Settings</h2>
+      <button class="btn btn-ghost" id="settingsClose" type="button">Done</button>
+    </div>
+    <div class="set-grp">
+      <h3>Categories</h3>
+      <p class="set-hint">Rename, reorder, recolour or remove. Tap the emoji to change its look. Entries are never deleted.</p>
+      <div id="setCatList"></div>
+      <div class="set-add">
+        <input class="set-name" id="setCatNew" type="text" maxlength="30" placeholder="New category name" aria-label="New category name">
+        <button class="btn btn-primary" id="setCatAdd" type="button">Add</button>
+      </div>
+      <div class="set-err" id="setCatErr" role="alert"></div>
+    </div>
+    <div class="set-grp">
+      <h3>Budget</h3>
+      <p class="set-hint">One monthly limit for all categories. Shown on the Board for the current month.</p>
+      <div class="set-add" style="margin-top:0">
+        <input class="set-name" id="setBudget" type="text" inputmode="decimal" autocomplete="off" placeholder="Monthly limit (RM)" aria-label="Monthly budget limit in RM">
+        <button class="btn btn-primary" id="setBudgetSave" type="button">Save</button>
+        <button class="btn btn-ghost" id="setBudgetClear" type="button">Off</button>
+      </div>
+      <div class="set-err" id="setBudgetErr" role="alert"></div>
+    </div>
+    <div class="set-grp">
+      <h3>Appearance</h3>
+      <div class="seg3" id="setTheme" role="group" aria-label="Theme">
+        <button type="button" data-mode="light">Light</button>
+        <button type="button" data-mode="dark">Dark</button>
+        <button type="button" data-mode="system">Follow system</button>
+      </div>
+      <p class="set-hint" style="margin-top:12px">Accent colour</p>
+      <div class="acc-row" id="setAccent" role="group" aria-label="Accent colour"></div>
+    </div>
+  </div>
+</div>
 <nav class="tabbar" aria-label="Section navigation">
   <button data-target="sec-capture" type="button"><span class="ic">🎲</span>Roll</button>
   <button data-target="sec-log" type="button"><span class="ic">♟️</span>Board</button>
+  <button data-target="sec-insights" type="button"><span class="ic">📊</span>Insights</button>
   <button data-target="sec-export" type="button"><span class="ic">📜</span>Score</button>
 </nav>
 <div class="toast" id="toast"></div>
@@ -287,19 +537,75 @@
 <script>
 (function(){
   "use strict";
-  var CATEGORIES = ["Food & Drinks","Groceries","Transport","Utilities","Shopping","Health","Other"];
-  var NOW = new Date();
-  function iso(d){ return d.toISOString().slice(0,10); }
+  // --- settings state (categories + accent), stored in r2e.settings.v1 ---
+  // CATEGORIES (names), CAT_ICONS and CAT_COLORS are derived from settings.categories by syncCategoryMaps().
+  var SETTINGS_KEY = "r2e.settings.v1";
+  var DEFAULT_CATEGORIES = [
+    { name:"Food & Drinks", emoji:"🍛", color:"#e4572e" }, { name:"Groceries", emoji:"🛒", color:"#3d7a4f" },
+    { name:"Transport", emoji:"🚕", color:"#f5b942" },     { name:"Utilities", emoji:"💡", color:"#4a90d9" },
+    { name:"Shopping", emoji:"🛍️", color:"#d6336c" },      { name:"Health", emoji:"💊", color:"#17a2b8" },
+    { name:"Other", emoji:"📦", color:"#8a7a92" }
+  ];
+  var ACCENTS = [
+    { id:"purple", label:"Purple" },
+    { id:"blue",   label:"Blue",   light:["#2f6fc9","#1e4586","#7aa6e0","#3b6ba8"], dark:["#60a5fa","#1d4a7a","#5b8def","#a5c4f5"] },
+    { id:"green",  label:"Green",  light:["#2f9e6a","#1e6b46","#7ad0a6","#2f8a5f"], dark:["#34d399","#14583f","#4ade80","#a7f0cc"] },
+    { id:"orange", label:"Orange", light:["#d9731a","#8f4a0e","#f0b27a","#a8581a"], dark:["#fb923c","#7a3a0d","#f59e0b","#fcd0a5"] },
+    { id:"pink",   label:"Pink",   light:["#d6336c","#8e1f48","#f09ab8","#a83b64"], dark:["#f472b6","#7a1d4a","#ec6aa8","#f5a5cb"] }
+  ];
+  function defaultSettings(){
+    return { v:1, accent:"purple", budget:null, categories: DEFAULT_CATEGORIES.map(function(c){ return { name:c.name, emoji:c.emoji, color:c.color }; }) };
+  }
+  // budget: finite number > 0 and <= 1e9, else null (off). Older stored settings have no field and load as null.
+  function cleanBudget(v){ return (typeof v === "number" && isFinite(v) && v > 0 && v <= 1e9) ? Math.round(v * 100) / 100 : null; }
+  function validateSettings(raw){
+    var s = defaultSettings();
+    if (!raw || typeof raw !== "object") return s;
+    if (typeof raw.accent === "string" && ACCENTS.some(function(a){ return a.id === raw.accent; })) s.accent = raw.accent;
+    s.budget = cleanBudget(raw.budget);
+    if (!Array.isArray(raw.categories)) return s;
+    var seenNames = Object.create(null), cats = []; // no prototype, so a category named "constructor" is not seen as a duplicate
+    raw.categories.forEach(function(c){
+      if (!c || typeof c.name !== "string") return;
+      var n = c.name.trim(), k = n.toLowerCase();
+      if (!n || n.length > 30 || seenNames[k] || (k === "other" && n !== "Other")) return;
+      seenNames[k] = true;
+      cats.push({ name:n, emoji: (typeof c.emoji === "string" && c.emoji) ? c.emoji.slice(0,8) : "📦",
+                  color: (typeof c.color === "string" && /^#[0-9a-f]{6}$/i.test(c.color)) ? c.color : "#8a7a92" });
+    });
+    if (!seenNames["other"]) cats.push({ name:"Other", emoji:"📦", color:"#8a7a92" });
+    if (cats.length) s.categories = cats;
+    return s;
+  }
+  function loadSettings(){
+    try { var raw = localStorage.getItem(SETTINGS_KEY); if (raw) return validateSettings(JSON.parse(raw)); } catch(err){}
+    return defaultSettings();
+  }
+  var settings = loadSettings();
+  var CATEGORIES = [], CAT_ICONS = {}, CAT_COLORS = {};
+  function syncCategoryMaps(){
+    CATEGORIES.length = 0; CAT_ICONS = {}; CAT_COLORS = {};
+    settings.categories.forEach(function(c){ CATEGORIES.push(c.name); CAT_ICONS[c.name] = c.emoji; CAT_COLORS[c.name] = c.color; });
+  }
+  syncCategoryMaps();
+  // One clock: "today" is read fresh on every call, so a PWA left open across midnight or a month end stays correct.
+  function today(){ return new Date(); }
+  function curYm(){ return localIso(today()).slice(0,7); }
+  // Local calendar date (YYYY-MM-DD). toISOString would give the UTC date, which is wrong near midnight in UTC+8.
+  function pad2(n){ return (n < 10 ? "0" : "") + n; }
+  function localIso(d){ return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate()); }
   function rm(n){ return "RM " + n.toFixed(2); }
-  function todayOffset(days){ var d=new Date(NOW); d.setDate(d.getDate()+days); return iso(d); }
+  function todayOffset(days){ var d=today(); d.setDate(d.getDate()+days); return localIso(d); }
 
   // --- state (persisted as JSON in localStorage on this device) ---
   var STORE_KEY = "r2e.entries.v1";
   function sampleEntries(){
+    // The user may have renamed or removed these categories in Settings; fall back to Other.
+    function sc(c){ return validCategory(c) ? c : "Other"; }
     return [
-      { id:1, date: todayOffset(-1),  category:"Food & Drinks", amount:18.50, note:"Nasi lemak + teh tarik at Village Park" },
-      { id:2, date: todayOffset(-4),  category:"Groceries",     amount:74.30, note:"Weekly groceries at Lotus's Mutiara Damansara" },
-      { id:3, date: todayOffset(-9),  category:"Transport",     amount:32.00, note:"Grab rides to KL Sentral" }
+      { id:1, date: todayOffset(-1),  category:sc("Food & Drinks"), amount:18.50, note:"Nasi lemak + teh tarik at Village Park" },
+      { id:2, date: todayOffset(-4),  category:sc("Groceries"),     amount:74.30, note:"Weekly groceries at Lotus's Mutiara Damansara" },
+      { id:3, date: todayOffset(-9),  category:sc("Transport"),     amount:32.00, note:"Grab rides to KL Sentral" }
     ];
   }
   function loadEntries(){
@@ -324,23 +630,27 @@
   var rangeEntries = [];
 
   var toastEl = document.getElementById("toast"), toastTimer;
-  function toast(msg){
+  // action (optional): { label, fn } adds a button to the toast, for Undo.
+  function toast(msg, action){
     toastEl.textContent = msg; toastEl.classList.add("show");
-    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2200);
+    toastEl.classList.toggle("has-action", !!action);
+    if (action){
+      var ab = document.createElement("button");
+      ab.type = "button"; ab.textContent = action.label;
+      ab.addEventListener("click", function(){ toastEl.classList.remove("show", "has-action"); clearTimeout(toastTimer); action.fn(); });
+      toastEl.appendChild(ab);
+    }
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ toastEl.classList.remove("show", "has-action"); }, action ? 8000 : 2200);
   }
   function monthLabel(dstr){ return new Date(dstr + "T00:00:00").toLocaleDateString("en-MY",{month:"long",year:"numeric"}); }
   function prettyDate(dstr){ return new Date(dstr+"T00:00:00").toLocaleDateString("en-MY",{day:"numeric",month:"short"}); }
-  function thisMonth(dstr){ return dstr.slice(0,7) === iso(NOW).slice(0,7); }
+  function thisMonth(dstr){ return dstr.slice(0,7) === curYm(); }
 
   var xCat = document.getElementById("xCat");
   CATEGORIES.forEach(function(c){ var o=document.createElement("option"); o.value=o.textContent=c; xCat.appendChild(o); });
 
   // --- Section 2: month board ---
-  var CAT_ICONS = {
-    "Food & Drinks":"🍛", "Groceries":"🛒", "Transport":"🚕", "Utilities":"💡",
-    "Shopping":"🛍️", "Health":"💊", "Other":"📦"
-  };
-  function catIcon(cat){ return CAT_ICONS[cat] || "📦"; }
+  function catIcon(cat){ return Object.prototype.hasOwnProperty.call(CAT_ICONS, cat) ? CAT_ICONS[cat] : "📦"; }
   function renderBoard(){
     var path = document.getElementById("boardPath");
     var days = {}; // date -> primary category icon
@@ -350,14 +660,14 @@
         if (!cur || e.amount > (cur.amt||0)) days[e.date] = { icon: catIcon(e.category), amt: e.amount };
       }
     });
-    var t = new Date(NOW);
+    var t = today();
     var dom = t.getDate();
     var dim = new Date(t.getFullYear(), t.getMonth()+1, 0).getDate();
     var start = Math.max(1, dom - 2);
     var end = Math.min(dim, dom + 3);
     path.innerHTML = "";
     for (var d = start; d <= end; d++){
-      var ds = iso(new Date(t.getFullYear(), t.getMonth(), d));
+      var ds = localIso(new Date(t.getFullYear(), t.getMonth(), d));
       var sq = document.createElement("div");
       sq.className = "sq";
       var dot = document.createElement("div");
@@ -382,23 +692,93 @@
     var logged = Object.keys(days).length;
     document.getElementById("boardStats").textContent = "🎲 " + entries.filter(function(e){ return thisMonth(e.date); }).length + " receipts logged this month";
     document.getElementById("boardDays").textContent = logged + " / " + dom + " days advanced";
+    renderBudget();
+  }
+  // Monthly budget on the Board header. Uses the device's local date (not UTC) and the current calendar month.
+  function renderBudget(){
+    var box = document.getElementById("budgetBox"), prompt = document.getElementById("budgetPrompt");
+    var b = settings.budget;
+    box.hidden = b === null; prompt.hidden = b !== null;
+    if (b === null) return;
+    var n = today(), ym = localIso(n).slice(0,7), spent = 0;
+    entries.forEach(function(e){ if (typeof e.date === "string" && e.date.slice(0,7) === ym) spent += e.amount; });
+    spent = Math.round(spent * 100) / 100;
+    var dim = new Date(n.getFullYear(), n.getMonth()+1, 0).getDate();
+    var left = dim - n.getDate() + 1; // today counts
+    var pct = Math.min(100, Math.round(spent / b * 100));
+    var over = spent > b;
+    box.className = "budget" + (over ? " over" : (spent / b >= 0.8 ? " warn" : ""));
+    document.getElementById("budgetFill").style.width = pct + "%";
+    document.getElementById("budgetBar").setAttribute("aria-valuenow", String(pct));
+    document.getElementById("budgetLeft").textContent = over ? rm(spent - b) + " over" : rm(b - spent) + " left";
+    document.getElementById("budgetDays").textContent = left <= 1 ? "last day" : left + " days to go";
   }
 
   // --- Section 2: log list ---
   var logList = document.getElementById("logList");
+  // log view state (not persisted): month shown, search text, category chip
+  var viewMonth = curYm(), logQuery = "", logCat = "";
+  function shiftMonth(ym, delta){
+    var y = parseInt(ym.slice(0,4),10), m = parseInt(ym.slice(5,7),10) - 1 + delta;
+    y += Math.floor(m/12); m = ((m % 12) + 12) % 12;
+    return y + "-" + (m < 9 ? "0" : "") + (m+1);
+  }
+  // Jump the log to the month of a just-added Entry so it is visible.
+  function showMonthOf(dateStr){
+    if (logQuery || logCat) return; // do not yank the month while a search is showing all months
+    if (typeof dateStr === "string" && /^\d{4}-\d{2}/.test(dateStr)){ var ym = dateStr.slice(0,7), cy = curYm(); viewMonth = ym > cy ? cy : ym; }
+  }
+  function renderLogChips(){
+    var box = document.getElementById("logChips");
+    if (logCat && CATEGORIES.indexOf(logCat) === -1) logCat = ""; // chip was renamed or removed in Settings
+    var keepScroll = box.scrollLeft; // rebuilding the chips must not snap the row back to the start
+    box.innerHTML = "";
+    ["All"].concat(CATEGORIES).forEach(function(c){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "log-chip" + ((c === "All" ? !logCat : logCat === c) ? " on" : "");
+      b.textContent = c === "All" ? "All" : catIcon(c) + " " + c;
+      b.addEventListener("click", function(){ logCat = c === "All" ? "" : c; renderLog(); });
+      box.appendChild(b);
+    });
+    box.scrollLeft = keepScroll;
+  }
   function renderLog(){
     renderBoard();
-    var monthEntries = entries.filter(function(e){ return thisMonth(e.date); })
-                               .sort(function(a,b){ return b.date.localeCompare(a.date) || b.id-a.id; });
-    document.getElementById("monthLabel").textContent = "Entries for " + monthLabel(iso(NOW));
+    renderLogChips();
+    var searching = !!(logQuery || logCat);
+    var q = logQuery.toLowerCase();
+    var monthEntries = entries.filter(function(e){
+      if (!searching) return e.date.slice(0,7) === viewMonth;
+      if (logCat && e.category !== logCat) return false;
+      if (q && ((e.merchant || "") + " " + (e.note || "")).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    }).sort(function(a,b){ return b.date.localeCompare(a.date) || b.id-a.id; });
+    var cym = curYm();
+    document.getElementById("monthLabel").textContent = searching ? "Results across all months" : "Entries for " + monthLabel(viewMonth + "-01");
+    document.getElementById("monthPrev").disabled = searching;
+    document.getElementById("monthNext").disabled = searching || viewMonth >= cym;
     var total = monthEntries.reduce(function(s,e){ return s + e.amount; },0);
-    document.getElementById("monthTotal").textContent = "Total: " + rm(total);
+    document.getElementById("monthTotal").textContent = (searching ? monthEntries.length + " found · " : "") + "Total: " + rm(total);
     logList.innerHTML = "";
     if (!monthEntries.length){
-      logList.innerHTML = '<li class="empty-log">No entries for this month yet — roll the dice above.</li>';
+      var emptyLi = document.createElement("li");
+      emptyLi.className = "empty-log";
+      emptyLi.textContent = searching ? "No entries match — try a different word or clear the filter."
+        : viewMonth === cym ? "No entries for this month yet — roll the dice above."
+        : "No entries for this month — the pawn sat this one out.";
+      logList.appendChild(emptyLi);
       return;
     }
+    var lastDay = "";
     monthEntries.forEach(function(e){
+      if (searching && e.date !== lastDay){
+        lastDay = e.date;
+        var dh = document.createElement("li");
+        dh.className = "log-day";
+        dh.textContent = new Date(e.date + "T00:00:00").toLocaleDateString("en-MY",{day:"numeric",month:"short",year:"numeric"});
+        logList.appendChild(dh);
+      }
       var li = document.createElement("li");
       li.className = "entry";
       li.innerHTML =
@@ -411,6 +791,7 @@
           '<button class="icon-btn del" type="button">Remove</button>' +
         '</span>';
       li.querySelector(".cat-chip").textContent = catIcon(e.category) + " " + e.category;
+      if (Object.prototype.hasOwnProperty.call(CAT_COLORS, e.category)) li.querySelector(".cat-chip").style.borderColor = CAT_COLORS[e.category];
       li.querySelector(".desc strong").textContent = e.merchant || "Receipt";
       var noteEl = li.querySelector(".note");
       var itemsTxt = (e.items && e.items.length) ? e.items.length + " item" + (e.items.length>1?"s":"") : "";
@@ -430,6 +811,11 @@
       logList.appendChild(li);
     });
   }
+  document.getElementById("monthPrev").addEventListener("click", function(){ viewMonth = shiftMonth(viewMonth, -1); renderLog(); });
+  document.getElementById("monthNext").addEventListener("click", function(){
+    if (viewMonth < curYm()){ viewMonth = shiftMonth(viewMonth, 1); renderLog(); }
+  });
+  document.getElementById("logSearch").addEventListener("input", function(){ logQuery = this.value.trim(); renderLog(); });
   function toggleItemDetail(li, e){
     var existing = li.querySelector(".items-detail");
     if (existing){ existing.remove(); return; }
@@ -459,14 +845,18 @@
       '<input type="number" step="0.01" min="0" value="'+e.amount.toFixed(2)+'" style="width:100px">' +
       '<select class="cat"></select>' +
       '<input placeholder="Note" value="'+(e.note||"").replace(/"/g,"&quot;")+'" style="flex:1;min-width:120px">' +
+      '<input class="merchant-edit" placeholder="Merchant" maxlength="100" style="flex-basis:100%">' +
       '<button class="btn btn-ok" type="button">Save</button>';
     var sel = row.querySelector("select.cat");
     CATEGORIES.forEach(function(c){ var o=document.createElement("option"); o.value=o.textContent=c; sel.appendChild(o); });
     sel.value = e.category;
+    var merchEl = row.querySelector(".merchant-edit");
+    merchEl.value = e.merchant || "";
     row.querySelector(".btn-ok").addEventListener("click", function(){
       var d = row.children[0].value, a = parseFloat(row.children[1].value);
       if (!d || isNaN(a) || a <= 0){ toast("Enter a valid date and amount"); return; }
       e.date = d; e.amount = a; e.category = sel.value; e.note = row.children[3].value.trim();
+      if (merchEl.value.trim()) e.merchant = merchEl.value.trim();
       saveEntries(); renderLog(); renderExportPreview();
       toast("Entry updated");
     });
@@ -508,10 +898,11 @@
       var p = Math.round(it.price * (0.92 + Math.random()*0.16) * 100) / 100;
       return { name: it.name, qty: it.qty, price: p };
     });
-    pending = { date: iso(NOW), merchant: pick.merchant, category: pick.category, items: items, note: "" };
+    var pickCat = validCategory(pick.category) ? pick.category : "Other";
+    pending = { date: localIso(today()), merchant: pick.merchant, category: pickCat, items: items, note: "" };
     document.getElementById("xMerchant").textContent = pick.merchant;
-    xCat.value = pick.category;
-    document.getElementById("xDate").textContent = prettyDate(pending.date) + " " + new Date().toLocaleTimeString("en-MY",{hour:"2-digit",minute:"2-digit"});
+    xCat.value = pickCat;
+    document.getElementById("xDate").textContent = prettyDate(pending.date) + " " + today().toLocaleTimeString("en-MY",{hour:"2-digit",minute:"2-digit"});
     document.getElementById("xNote").value = "";
     renderPendingItems();
     document.getElementById("extractCard").hidden = false;
@@ -574,6 +965,7 @@
       note: pending.note || "Receipt at " + pending.merchant,
       merchant: pending.merchant, items: items
     });
+    showMonthOf(pending.date);
     saveEntries();
     pending = null;
     document.getElementById("extractCard").hidden = true;
@@ -588,7 +980,7 @@
   var startDate = document.getElementById("startDate");
   var endDate = document.getElementById("endDate");
   startDate.value = todayOffset(-30);
-  endDate.value = iso(NOW);
+  endDate.value = localIso(today());
   var exportPreview = document.getElementById("exportPreview");
   document.getElementById("applyRangeBtn").addEventListener("click", function(){
     if (!startDate.value || !endDate.value){ toast("Pick both a start and end date"); return; }
@@ -615,12 +1007,17 @@
     });
     exportPreview.hidden = false;
   }
-  function csvString(){
+  // Quote a CSV text field: double any quotes, and neutralise leading = + - @ tab or CR so spreadsheets don't run it as a formula.
+  function csvText(v){
+    var t = String(v == null ? "" : v);
+    if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+    return '"' + t.replace(/"/g, '""') + '"';
+  }
+  function csvString(list){
     var lines = ["Date,Category,Note,Items,Amount (RM)"];
-    rangeEntries.forEach(function(e){
-      var note = (e.note||"").replace(/"/g,'""');
-      var items = (e.items||[]).map(function(it){ return it.qty + "x " + it.name + " @" + it.price.toFixed(2); }).join("; ").replace(/"/g,'""');
-      lines.push(e.date + ',"' + e.category + '","' + note + '","' + items + '",' + e.amount.toFixed(2));
+    (list || rangeEntries).forEach(function(e){
+      var items = (e.items||[]).map(function(it){ return it.qty + "x " + it.name + " @" + it.price.toFixed(2); }).join("; ");
+      lines.push(e.date + "," + csvText(e.category) + "," + csvText(e.note) + "," + csvText(items) + "," + e.amount.toFixed(2));
     });
     return lines.join("\n");
   }
@@ -641,21 +1038,31 @@
       })
     }, null, 2);
   }
+  // Returns true when the download was started. The object URL is released after 2s so the browser has time to read it.
   function triggerDownload(content, mime, filename){
-    var blob = new Blob([content], {type: mime});
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = filename;
-    document.body.appendChild(a); a.click(); a.remove();
+    var url = null;
+    try {
+      var blob = new Blob([content], {type: mime});
+      var a = document.createElement("a");
+      url = URL.createObjectURL(blob);
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+    } catch(err){
+      if (url) { try { URL.revokeObjectURL(url); } catch(e2){} }
+      return false;
+    }
+    setTimeout(function(){ try { URL.revokeObjectURL(url); } catch(err){} }, 2000);
+    return true;
   }
   document.getElementById("csvBtn").addEventListener("click", function(){
     if (!rangeEntries.length){ toast("Nothing to export in this range"); return; }
-    triggerDownload(csvString(), "text/csv", "expense-log_" + startDate.value + "_to_" + endDate.value + ".csv");
+    if (!triggerDownload(csvString(), "text/csv", "expense-log_" + startDate.value + "_to_" + endDate.value + ".csv")){ toast("Download failed — use Copy instead"); return; }
     toast("CSV downloaded — also shown on screen above");
   });
   document.getElementById("jsonBtn").addEventListener("click", function(){
     if (!rangeEntries.length){ toast("Nothing to export in this range"); return; }
-    triggerDownload(jsonExport(), "application/json", "expense-log_" + startDate.value + "_to_" + endDate.value + ".json");
+    if (!triggerDownload(jsonExport(), "application/json", "expense-log_" + startDate.value + "_to_" + endDate.value + ".json")){ toast("Download failed — use CSV export"); return; }
     toast("JSON downloaded — also shown on screen above");
   });
   document.getElementById("copyBtn").addEventListener("click", function(){
@@ -667,7 +1074,7 @@
 
   // keep export preview in sync after log changes
   var origRenderLog = renderLog;
-  renderLog = function(){ origRenderLog(); if (!exportPreview.hidden && startDate.value && endDate.value){
+  renderLog = function(){ origRenderLog(); renderInsights(); if (!exportPreview.hidden && startDate.value && endDate.value){
     rangeEntries = entries.filter(function(e){ return e.date >= startDate.value && e.date <= endDate.value; })
                           .sort(function(a,b){ return a.date.localeCompare(b.date); });
     renderExportPreview();
@@ -678,6 +1085,305 @@
     entries = sampleEntries(); saveEntries(); renderLog();
     exportPreview.hidden = true;
     toast("Reset to sample data");
+  });
+
+  // --- Insights: Categories donut and Calendar heat map (read-only; uses Entry date, amount and category) ---
+  function parseYmd(str){ var p = str.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); } // local midnight, never UTC
+  // Round-trip check so 2026-02-31 (which Date rolls over to March) is rejected.
+  function validYmd(str){ return typeof str === "string" && /^\d{4}-\d{2}-\d{2}$/.test(str) && localIso(parseYmd(str)) === str; }
+  function ymOf(y, m){ return y + "-" + pad2(m+1); }
+  function shiftYm(ym, delta){ var y = +ym.slice(0,4), m = +ym.slice(5,7) - 1 + delta; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return ymOf(y, m); }
+  function daysInYm(ym){ return new Date(+ym.slice(0,4), +ym.slice(5,7), 0).getDate(); }
+  function addDaysIso(str, n){ var d = parseYmd(str); d.setDate(d.getDate() + n); return localIso(d); }
+  function round2(n){ return Math.round(n * 100) / 100; }
+  // Shared helper: { "YYYY-MM-DD": { total, count } } for a list of entries. Used by both Insights views.
+  function dayTotals(list){
+    var map = {};
+    list.forEach(function(e){
+      if (!validYmd(e.date)) return;
+      var d = map[e.date] || (map[e.date] = { total: 0, count: 0 });
+      d.total += e.amount; d.count++;
+    });
+    return map;
+  }
+  function entriesInMonth(ym){ return entries.filter(function(e){ return validYmd(e.date) && e.date.slice(0,7) === ym; }); }
+  function entriesInRange(a, b){
+    return entries.filter(function(e){ return validYmd(e.date) && e.date >= a && e.date <= b; })
+                  .sort(function(x,y){ return x.date.localeCompare(y.date) || (x.id||0) - (y.id||0); });
+  }
+  function catTotals(list){
+    var t = Object.create(null); // no prototype: a category called "constructor" or "__proto__" is just a key
+    list.forEach(function(e){ t[e.category] = (t[e.category] || 0) + e.amount; });
+    return t;
+  }
+  function catColor(c){ return Object.prototype.hasOwnProperty.call(CAT_COLORS, c) ? CAT_COLORS[c] : "#8a7a92"; }
+
+  var insView = "cat", insMonth = curYm(), insPreset = "month", insRange = null, insAnchor = null;
+  var insDragging = false, insDragStart = null, insMoved = false;
+  var elInsCal = document.getElementById("insCal");
+
+  function insTodayIso(){ return localIso(today()); }
+  function setPreset(p){
+    insPreset = p; insAnchor = null;
+    var today = insTodayIso(), t = parseYmd(today);
+    if (p === "week"){ var off = (t.getDay() + 6) % 7; insRange = { a: addDaysIso(today, -off), b: addDaysIso(today, 6 - off) }; }
+    else if (p === "month"){ var cy = curYm(); insRange = { a: cy + "-01", b: cy + "-" + pad2(daysInYm(cy)) }; }
+    else if (p === "30"){ insRange = { a: addDaysIso(today, -29), b: today }; }
+    else if (p === "custom"){
+      var f = document.getElementById("insFrom").value, to = document.getElementById("insTo").value;
+      if (validYmd(f) && validYmd(to) && f <= to) insRange = { a: f, b: to };
+      else if (!insRange) insRange = { a: today, b: today };
+      document.getElementById("insFrom").value = insRange.a; document.getElementById("insTo").value = insRange.b;
+    }
+    // Show the month the range starts in, so its first days are on the grid. A week or 30 days can spill into the next month.
+    if (p !== "custom") insMonth = insRange.a.slice(0,7) > curYm() ? curYm() : insRange.a.slice(0,7);
+    renderInsights();
+  }
+  function renderDonut(totals, total){
+    var box = document.getElementById("insDonut");
+    box.innerHTML = "";
+    var NS = "http://www.w3.org/2000/svg", R = 70, C = 2 * Math.PI * R;
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 200 200"); svg.setAttribute("class", "donut"); svg.setAttribute("role", "img");
+    function ring(color, frac, offset){
+      var c = document.createElementNS(NS, "circle");
+      c.setAttribute("cx", 100); c.setAttribute("cy", 100); c.setAttribute("r", R); c.setAttribute("fill", "none");
+      c.setAttribute("stroke", color); c.setAttribute("stroke-width", 28);
+      c.setAttribute("stroke-dasharray", (frac * C) + " " + C);
+      c.setAttribute("stroke-dashoffset", -offset * C);
+      c.setAttribute("transform", "rotate(-90 100 100)");
+      svg.appendChild(c);
+      return c;
+    }
+    if (total <= 0){ ring("#8a7a92", 1, 0).setAttribute("opacity", ".25"); }
+    else {
+      var acc = 0;
+      Object.keys(totals).filter(function(k){ return totals[k] > 0; })
+        .sort(function(a,b){ return totals[b] - totals[a]; })
+        .forEach(function(n){ var f = totals[n] / total; ring(catColor(n), f, acc); acc += f; });
+    }
+    function txt(y, cls, str){
+      var t = document.createElementNS(NS, "text");
+      t.setAttribute("x", 100); t.setAttribute("y", y); t.setAttribute("text-anchor", "middle"); t.setAttribute("class", cls);
+      t.textContent = str; svg.appendChild(t);
+    }
+    txt(96, "donut-total", "Total"); txt(116, "donut-amt", rm(total));
+    svg.setAttribute("aria-label", "Spending by category, total " + rm(total));
+    box.appendChild(svg);
+  }
+  function deltaText(cur, prev){
+    var d = round2(cur - prev);
+    if (d === 0) return { t: "no change", c: "" };
+    var pct = prev > 0 ? " (" + (d > 0 ? "+" : "-") + Math.round(Math.abs(d) / prev * 100) + "%)" : "";
+    return { t: (d > 0 ? "+" : "-") + "RM " + Math.abs(d).toFixed(2) + pct, c: d > 0 ? "up" : "down" };
+  }
+  function renderInsCategories(){
+    var cur = entriesInMonth(insMonth), prev = entriesInMonth(shiftYm(insMonth, -1));
+    var ct = catTotals(cur), pt = catTotals(prev);
+    var total = cur.reduce(function(s,e){ return s + e.amount; }, 0), ptotal = prev.reduce(function(s,e){ return s + e.amount; }, 0);
+    renderDonut(ct, total);
+    var cmp = document.getElementById("insCmp");
+    cmp.innerHTML = "";
+    if (!cur.length && !prev.length){ cmp.textContent = "No entries this month or last month."; }
+    else {
+      var dd = deltaText(total, ptotal);
+      cmp.appendChild(document.createTextNode("vs " + monthLabel(shiftYm(insMonth, -1) + "-01") + " (" + rm(ptotal) + "): "));
+      var sp = document.createElement("span"); sp.className = dd.c; sp.textContent = dd.t; cmp.appendChild(sp);
+    }
+    var list = document.getElementById("insCatList");
+    list.innerHTML = "";
+    if (!cur.length) list.appendChild(mk("div", "ins-empty", "No entries for this month yet."));
+    var names = CATEGORIES.slice();
+    Object.keys(ct).concat(Object.keys(pt)).forEach(function(k){ if (names.indexOf(k) === -1) names.push(k); });
+    names.filter(function(n){ return (ct[n] || 0) > 0 || (pt[n] || 0) > 0; })
+      .sort(function(a,b){ return (ct[b] || 0) - (ct[a] || 0); })
+      .forEach(function(n){
+        var row = mk("div", "ins-row");
+        var sw = mk("span", "sw"); sw.style.background = catColor(n);
+        var nm = mk("span", "", catIcon(n) + " " + n + (total > 0 && ct[n] ? " · " + Math.round(ct[n] / total * 100) + "%" : ""));
+        var am = mk("span", "ia", rm(ct[n] || 0));
+        var dl = deltaText(ct[n] || 0, pt[n] || 0);
+        row.appendChild(sw); row.appendChild(nm); row.appendChild(am); row.appendChild(mk("span", "dl " + dl.c, dl.t));
+        list.appendChild(row);
+      });
+    document.getElementById("insTotal").textContent = "Total: " + rm(total);
+  }
+  // Whole numbers only when exact, otherwise one decimal (12.50 shows 12.5, never 13).
+  function fmtShort(n){ return n >= 1000 ? (Math.round(n / 100) / 10) + "k" : (n % 1 === 0 ? String(n) : n.toFixed(1)); }
+  function renderInsCalendar(){
+    var totals = dayTotals(entriesInMonth(insMonth));
+    var max = 0, monthSum = 0;
+    Object.keys(totals).forEach(function(k){ monthSum += totals[k].total; if (totals[k].total > max) max = totals[k].total; });
+    document.getElementById("insTotal").textContent = "Total: " + rm(monthSum);
+    elInsCal.innerHTML = "";
+    ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].forEach(function(n){ elInsCal.appendChild(mk("div", "cal-dow", n)); });
+    var lead = (new Date(+insMonth.slice(0,4), +insMonth.slice(5,7) - 1, 1).getDay() + 6) % 7; // Monday first
+    for (var i = 0; i < lead; i++) elInsCal.appendChild(mk("div", "cal-cell blank"));
+    var n = daysInYm(insMonth), today = insTodayIso();
+    for (var d = 1; d <= n; d++){
+      var ds = insMonth + "-" + pad2(d), t = totals[ds];
+      var b = document.createElement("button");
+      b.type = "button"; b.setAttribute("data-date", ds);
+      var a = t && max > 0 ? 0.12 + 0.78 * (t.total / max) : 0;
+      b.className = "cal-cell" + (a > 0.5 ? " heavy" : "") + (ds === today ? " today" : "") +
+        (insRange && ds >= insRange.a && ds <= insRange.b ? " inr" : "") +
+        (insRange && (ds === insRange.a || ds === insRange.b) ? " edge" : "");
+      var sh = mk("span", "shade"); sh.style.opacity = a; b.appendChild(sh);
+      b.appendChild(mk("span", "dn", String(d)));
+      b.appendChild(mk("span", "dt", t ? fmtShort(round2(t.total)) : ""));
+      b.setAttribute("aria-label", prettyDate(ds) + (t ? ", " + rm(t.total) + ", " + t.count + (t.count === 1 ? " entry" : " entries") : ", no spending"));
+      elInsCal.appendChild(b);
+    }
+    document.getElementById("insHint").textContent = insAnchor ? "Now tap the last day of the range." : "Tap a day, then tap another to pick a range. On a mouse you can also drag.";
+    renderInsSummary();
+  }
+  function renderInsSummary(){
+    var box = document.getElementById("insSum");
+    if (!insRange){ box.hidden = true; return; }
+    var list = entriesInRange(insRange.a, insRange.b), totals = dayTotals(list);
+    var total = list.reduce(function(s,e){ return s + e.amount; }, 0);
+    var today = insTodayIso(), endEff = (insRange.b > today && insRange.a <= today) ? today : insRange.b; // don't average over future days
+    var nDays = Math.max(1, Math.round((parseYmd(endEff) - parseYmd(insRange.a)) / 86400000) + 1);
+    var top = null;
+    Object.keys(totals).forEach(function(k){ if (!top || totals[k].total > totals[top].total) top = k; });
+    box.hidden = false;
+    document.getElementById("insSumTitle").textContent = insRange.a === insRange.b ? prettyDate(insRange.a) : prettyDate(insRange.a) + " to " + prettyDate(insRange.b);
+    document.getElementById("insSTotal").textContent = rm(total);
+    document.getElementById("insSCount").textContent = String(list.length);
+    document.getElementById("insSAvg").textContent = rm(total / nDays);
+    document.getElementById("insSTop").textContent = top ? prettyDate(top) + " · " + rm(totals[top].total) : "None";
+    var ul = document.getElementById("insDayList");
+    ul.innerHTML = "";
+    if (insRange.a === insRange.b){
+      if (!list.length) ul.appendChild(mk("li", "", "No entries on this day."));
+      list.forEach(function(e){
+        var li = document.createElement("li");
+        li.appendChild(mk("span", "t", catIcon(e.category) + " " + (e.merchant || e.note || e.category)));
+        li.appendChild(mk("strong", "", rm(e.amount)));
+        ul.appendChild(li);
+      });
+    }
+  }
+  function renderInsights(){
+    document.getElementById("insTabCat").classList.toggle("on", insView === "cat");
+    document.getElementById("insTabCal").classList.toggle("on", insView === "cal");
+    document.getElementById("insCatView").hidden = insView !== "cat";
+    document.getElementById("insCalView").hidden = insView !== "cal";
+    document.getElementById("insLabel").textContent = monthLabel(insMonth + "-01");
+    document.getElementById("insNext").disabled = insMonth >= curYm();
+    Array.prototype.forEach.call(document.querySelectorAll("#insCalView [data-preset]"), function(b){ b.classList.toggle("on", b.getAttribute("data-preset") === insPreset); });
+    document.getElementById("insCustom").hidden = insPreset !== "custom";
+    if (insView === "cat") renderInsCategories(); else renderInsCalendar();
+  }
+  function setInsRange(a, b){
+    if (a > b){ var t = a; a = b; b = t; }
+    insRange = { a: a, b: b };
+    insPreset = "";
+    document.getElementById("insFrom").value = a; document.getElementById("insTo").value = b;
+    renderInsights();
+  }
+  function cellDate(node){
+    while (node && node !== elInsCal){ if (node.getAttribute && node.getAttribute("data-date")) return node.getAttribute("data-date"); node = node.parentNode; }
+    return null;
+  }
+  elInsCal.addEventListener("pointerdown", function(ev){
+    if (ev.pointerType !== "mouse") return; // touch keeps native scrolling; use tap, tap
+    var d = cellDate(ev.target); if (!d) return;
+    insDragging = true; insDragStart = d; insMoved = false;
+  });
+  var insLastOver = null;
+  // Repaint range classes on the existing cells; rebuilding the grid on every pointerover would be wasteful.
+  function paintInsRange(){
+    Array.prototype.forEach.call(elInsCal.querySelectorAll("[data-date]"), function(b){
+      var ds = b.getAttribute("data-date");
+      b.classList.toggle("inr", !!insRange && ds >= insRange.a && ds <= insRange.b);
+      b.classList.toggle("edge", !!insRange && (ds === insRange.a || ds === insRange.b));
+    });
+  }
+  elInsCal.addEventListener("pointerover", function(ev){
+    if (!insDragging) return;
+    var d = cellDate(ev.target);
+    if (!d || d === insLastOver || (d === insDragStart && !insMoved)) return;
+    insLastOver = d;
+    insMoved = true; insPreset = ""; insAnchor = null;
+    insRange = { a: insDragStart < d ? insDragStart : d, b: insDragStart < d ? d : insDragStart };
+    paintInsRange(); renderInsSummary();
+  });
+  function endInsDrag(){
+    if (!insDragging) return;
+    insDragging = false; insLastOver = null;
+    if (insMoved){
+      document.getElementById("insFrom").value = insRange.a; document.getElementById("insTo").value = insRange.b;
+      renderInsights();
+      // The click that follows pointerup (if any) is swallowed; reset afterwards so the next tap always works.
+      setTimeout(function(){ insMoved = false; }, 0);
+    }
+  }
+  document.addEventListener("pointerup", endInsDrag);
+  document.addEventListener("pointercancel", endInsDrag);
+  elInsCal.addEventListener("click", function(ev){
+    if (insMoved) return; // a drag just finished
+    var d = cellDate(ev.target); if (!d) return;
+    if (insAnchor){ var a = insAnchor; insAnchor = null; setInsRange(a, d); }
+    else { insAnchor = d; setInsRange(d, d); }
+  });
+  document.getElementById("insTabCat").addEventListener("click", function(){ insView = "cat"; renderInsights(); });
+  document.getElementById("insTabCal").addEventListener("click", function(){ insView = "cal"; renderInsights(); });
+  document.getElementById("insPrev").addEventListener("click", function(){ insMonth = shiftYm(insMonth, -1); renderInsights(); });
+  document.getElementById("insNext").addEventListener("click", function(){ if (insMonth < curYm()){ insMonth = shiftYm(insMonth, 1); renderInsights(); } });
+  Array.prototype.forEach.call(document.querySelectorAll("#insCalView [data-preset]"), function(b){
+    b.addEventListener("click", function(){ setPreset(b.getAttribute("data-preset")); });
+  });
+  ["insFrom","insTo"].forEach(function(id){
+    document.getElementById(id).addEventListener("change", function(){
+      var f = document.getElementById("insFrom").value, to = document.getElementById("insTo").value;
+      var bad = !validYmd(f) || !validYmd(to) ? "Pick both dates" : (f > to ? "Start date must be before end date" : "");
+      if (bad){
+        toast(bad);
+        if (insRange){ document.getElementById("insFrom").value = insRange.a; document.getElementById("insTo").value = insRange.b; }
+        return;
+      }
+      insRange = { a: f, b: to }; insPreset = "custom"; insAnchor = null;
+      insMonth = to.slice(0,7) > curYm() ? curYm() : to.slice(0,7);
+      renderInsights();
+    });
+  });
+  // Reuse the Score section's range, preview and CSV code, filtered to the Insights range.
+  function applyInsRangeToExport(){
+    if (!insRange) return false;
+    startDate.value = insRange.a; endDate.value = insRange.b;
+    rangeEntries = entriesInRange(insRange.a, insRange.b);
+    renderExportPreview();
+    return true;
+  }
+  document.getElementById("insSee").addEventListener("click", function(){
+    if (!applyInsRangeToExport()) return;
+    document.getElementById("exportPreview").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  // Builds the CSV from its own list: the Score section's dates and preview stay as they were.
+  document.getElementById("insExport").addEventListener("click", function(){
+    if (!insRange) return;
+    var list = entriesInRange(insRange.a, insRange.b);
+    if (!list.length){ toast("Nothing to export in this range"); return; }
+    if (!triggerDownload(csvString(list), "text/csv", "expense-log_" + insRange.a + "_to_" + insRange.b + ".csv")){ toast("Download failed"); return; }
+    toast("CSV downloaded. JSON is in the Score section.");
+  });
+  setPreset("month");
+
+  // A PWA left open across midnight or a month end: re-read the clock when it comes back to the front.
+  var lastDay = localIso(today());
+  document.addEventListener("visibilitychange", function(){
+    if (document.visibilityState !== "visible") return;
+    var day = localIso(today());
+    if (day === lastDay) return;
+    var oldYm = lastDay.slice(0,7), newYm = day.slice(0,7);
+    lastDay = day;
+    if (oldYm !== newYm){
+      if (viewMonth === oldYm) viewMonth = newYm;
+      if (insMonth === oldYm) insMonth = newYm;
+    }
+    if (insPreset === "week" || insPreset === "month" || insPreset === "30") setPreset(insPreset); // recomputes the range and re-renders
+    renderLog();
   });
 
   // --- tab bar ---
@@ -695,14 +1401,14 @@
       obs.forEach(function(o){ if (o.isIntersecting) current = o.target.id; });
       tabButtons.forEach(function(b){ b.classList.toggle("active", b.dataset.target === current); });
     }, { rootMargin: "-30% 0px -55% 0px" });
-    ["sec-capture","sec-log","sec-export"].forEach(function(id){ io.observe(document.getElementById(id)); });
+    ["sec-capture","sec-log","sec-insights","sec-export"].forEach(function(id){ io.observe(document.getElementById(id)); });
   } else {
     tabButtons[0].classList.add("active");
   }
 
   // --- Apple Pay Inbox: pull captured Wallet Transactions as Pending Entries ---
   // Pull order matters: save locally first, then acknowledge, so a failure never loses a capture.
-  var SYNC_KEY = "r2e.sync.v1", INBOX_KEY = "r2e.inbox.v1", SEEN_KEY = "r2e.seen.v1", MERCHANT_CAT_KEY = "r2e.merchantcat.v1";
+  var SYNC_KEY = "r2e.sync.v1", INBOX_KEY = "r2e.inbox.v1", SEEN_KEY = "r2e.seen.v1", MERCHANT_CAT_KEY = "r2e.merchantcat.v1", MERCHANT_NAME_KEY = "r2e.merchantname.v1";
   function readStore(key, fallback){
     try { var raw = localStorage.getItem(key); if (raw){ var v = JSON.parse(raw); if (v && typeof v === "object") return v; } } catch(err){}
     return fallback;
@@ -711,8 +1417,6 @@
     try { localStorage.setItem(key, JSON.stringify(val)); return true; }
     catch(err){ return false; }
   }
-  function pad2(n){ return (n < 10 ? "0" : "") + n; }
-  function localIso(d){ return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate()); }
   function validCategory(c){ return CATEGORIES.indexOf(c) !== -1; }
 
   var sync = readStore(SYNC_KEY, {});
@@ -725,6 +1429,7 @@
   var seen = readStore(SEEN_KEY, []);
   if (!Array.isArray(seen)) seen = [];
   var merchantCats = readStore(MERCHANT_CAT_KEY, {});
+  var merchantNames = readStore(MERCHANT_NAME_KEY, {});
 
   function merchantKey(name){ return "m:" + name.toLowerCase(); }
   function guessCategory(merchant){
@@ -734,6 +1439,21 @@
   function rememberCategory(merchant, category){
     merchantCats[merchantKey(merchant)] = category;
     writeStore(MERCHANT_CAT_KEY, merchantCats);
+  }
+  // Remembered renames: the original Apple Pay name (matched case-insensitively) maps to the name the user chose.
+  function rememberedName(merchant){
+    var n = Object.prototype.hasOwnProperty.call(merchantNames, merchantKey(merchant)) ? merchantNames[merchantKey(merchant)] : null;
+    return (typeof n === "string" && n.trim()) ? n : null;
+  }
+  function rememberName(merchant, name){
+    merchantNames[merchantKey(merchant)] = name;
+    writeStore(MERCHANT_NAME_KEY, merchantNames);
+  }
+  function forgetName(merchant){
+    if (Object.prototype.hasOwnProperty.call(merchantNames, merchantKey(merchant))){
+      delete merchantNames[merchantKey(merchant)];
+      writeStore(MERCHANT_NAME_KEY, merchantNames);
+    }
   }
   function markSeen(key){
     seen.push(key);
@@ -758,6 +1478,92 @@
   badgeEl.className = "badge"; badgeEl.hidden = true;
   if (boardTab) boardTab.appendChild(badgeEl);
 
+  // --- Receipt match: find an existing receipt Entry that a Pending Entry probably duplicates ---
+  var matchSkip = {}, matchPick = {}; // per Pending Entry key, this session only
+  function dayDiff(isoA, isoB){
+    return Math.round(Math.abs(new Date(isoA + "T00:00:00") - new Date(isoB + "T00:00:00")) / 86400000);
+  }
+  function findReceiptMatches(p){
+    if (p.currency !== "MYR") return [];
+    var day = localIso(new Date(p.timestamp));
+    // Only Entries with a merchant (made from a receipt or edited) can match; the sample/demo Entries have none.
+    return entries.filter(function(e){
+      return e && e.merchant && e.source !== "wallet" && !e.linkedKey && typeof e.amount === "number" &&
+        Math.abs(e.amount - p.amount) <= 0.0100001 && typeof e.date === "string" && dayDiff(e.date, day) <= 1;
+    }).sort(function(a, b){
+      return (dayDiff(a.date, day) - dayDiff(b.date, day)) || (Math.abs(a.amount - p.amount) - Math.abs(b.amount - p.amount));
+    });
+  }
+  var NOTE_MAX = 500;
+  function linkPendingToEntry(p, e){
+    var tag = "Apple Pay" + (p.card ? " \u00b7 " + p.card : "");
+    var prev = { note: e.note, merchant: e.merchant, hadCat: Object.prototype.hasOwnProperty.call(merchantCats, merchantKey(p.merchant)), cat: merchantCats[merchantKey(p.merchant)] };
+    var invIdx = inbox.indexOf(p);
+    if (e.note){
+      var sep = " \u00b7 ", room = NOTE_MAX - sep.length - tag.length;
+      e.note = (room > 0 ? e.note.slice(0, room) : "") + sep + tag;
+      if (room <= 0) e.note = tag.slice(0, NOTE_MAX);
+    } else e.note = tag.slice(0, NOTE_MAX);
+    if (!e.merchant) e.merchant = ((typeof p.name === "string" && p.name.trim()) ? p.name.trim() : (rememberedName(p.merchant) || p.merchant)).slice(0, 100);
+    e.linkedKey = p.key;
+    rememberCategory(p.merchant, validCategory(e.category) ? e.category : "Other");
+    inbox = inbox.filter(function(x){ return x.key !== p.key; });
+    markSeen(p.key);
+    var mkey = merchantKey(p.merchant);
+    var wrote = { note: e.note, merchant: e.merchant, hasCat: Object.prototype.hasOwnProperty.call(merchantCats, mkey), cat: merchantCats[mkey] };
+    saveEntries(); saveInbox();
+    renderInbox(); renderLog();
+    toast("Linked to your receipt", { label: "Undo", fn: function(){
+      if (entries.indexOf(e) === -1 || e.linkedKey !== p.key){ toast("Couldn't undo: that entry changed"); return; }
+      var kept = [];
+      // Only put back what the link wrote; anything the user edited since stays.
+      if (e.note === wrote.note) e.note = prev.note; else kept.push("note");
+      if (e.merchant === wrote.merchant){ if (prev.merchant === undefined) delete e.merchant; else e.merchant = prev.merchant; } else kept.push("merchant");
+      delete e.linkedKey;
+      if (!inbox.some(function(x){ return x.key === p.key; })) inbox.splice(Math.min(Math.max(invIdx, 0), inbox.length), 0, p);
+      var si = seen.lastIndexOf(p.key);
+      if (si !== -1){ seen.splice(si, 1); writeStore(SEEN_KEY, seen); }
+      var nowHas = Object.prototype.hasOwnProperty.call(merchantCats, mkey);
+      if (nowHas === wrote.hasCat && merchantCats[mkey] === wrote.cat){
+        if (prev.hadCat) merchantCats[mkey] = prev.cat; else delete merchantCats[mkey];
+        writeStore(MERCHANT_CAT_KEY, merchantCats);
+      } else kept.push("remembered category");
+      saveEntries(); saveInbox();
+      renderInbox(); renderLog();
+      toast(kept.length ? "Link undone. Kept your changed " + kept.join(" and ") : "Link undone");
+    }});
+  }
+  function buildMatchCallout(p){
+    if (matchSkip[p.key]) return null;
+    var cands = findReceiptMatches(p);
+    if (!cands.length) return null;
+    var idx = (matchPick[p.key] || 0) % cands.length;
+    var e = cands[idx];
+    var box = document.createElement("div");
+    box.className = "match-callout";
+    var text = document.createElement("div");
+    text.className = "match-text";
+    text.textContent = "This looks like your " + (e.merchant ? e.merchant + " " : "") + "receipt (" + prettyDate(e.date) + ", " + rm(e.amount) + ", " + e.category + ")";
+    var actions = document.createElement("div");
+    actions.className = "match-actions";
+    var linkBtn = document.createElement("button");
+    linkBtn.type = "button"; linkBtn.className = "btn btn-primary"; linkBtn.textContent = "Same purchase, link it";
+    var sepBtn = document.createElement("button");
+    sepBtn.type = "button"; sepBtn.className = "btn btn-ghost"; sepBtn.textContent = "Add separately";
+    actions.appendChild(linkBtn); actions.appendChild(sepBtn);
+    if (cands.length > 1){
+      var nextBtn = document.createElement("button");
+      nextBtn.type = "button"; nextBtn.className = "match-next";
+      nextBtn.textContent = "Next match (" + (idx + 1) + " of " + cands.length + ")";
+      nextBtn.addEventListener("click", function(){ matchPick[p.key] = idx + 1; renderInbox(); });
+      actions.appendChild(nextBtn);
+    }
+    linkBtn.addEventListener("click", function(){ linkPendingToEntry(p, e); });
+    sepBtn.addEventListener("click", function(){ matchSkip[p.key] = true; renderInbox(); });
+    box.appendChild(text); box.appendChild(actions);
+    return box;
+  }
+
   function renderInbox(){
     var connected = !!(sync.url && sync.token);
     inboxCard.hidden = !connected && !inbox.length;
@@ -778,8 +1584,10 @@
 
       var top = document.createElement("div");
       top.className = "inbox-top";
-      var name = document.createElement("strong");
-      name.textContent = p.merchant;
+      var name = document.createElement("input");
+      name.type = "text"; name.className = "merchant-name"; name.maxLength = 100;
+      name.setAttribute("aria-label", "Merchant name");
+      name.value = (typeof p.name === "string" && p.name.trim()) ? p.name : (rememberedName(p.merchant) || p.merchant);
       var amt = document.createElement("span");
       amt.className = "amt-e";
       amt.textContent = foreign ? p.currency + " " + p.amount.toFixed(2) : rm(p.amount);
@@ -790,6 +1598,29 @@
       var when = new Date(p.timestamp);
       meta.textContent = prettyDate(localIso(when)) + " " + when.toLocaleTimeString("en-MY",{hour:"2-digit",minute:"2-digit"}) +
         (p.card ? " \u00b7 " + p.card : "") + (foreign ? " \u00b7 foreign currency: enter the RM amount" : "");
+
+      var orig = document.createElement("div");
+      orig.className = "inbox-orig";
+      var origTxt = document.createElement("span");
+      origTxt.textContent = "Apple Pay name: " + p.merchant;
+      var resetBtn = document.createElement("button");
+      resetBtn.type = "button"; resetBtn.textContent = "Reset";
+      var remLabel = document.createElement("label");
+      var remBox = document.createElement("input");
+      remBox.type = "checkbox"; remBox.checked = p.remember !== false;
+      remLabel.appendChild(remBox);
+      remLabel.appendChild(document.createTextNode("Remember this name"));
+      orig.appendChild(origTxt); orig.appendChild(resetBtn); orig.appendChild(remLabel);
+      function chosenName(){ return name.value.trim().slice(0, 100) || p.merchant; }
+      function syncOrig(){ orig.hidden = chosenName() === p.merchant; }
+      name.addEventListener("input", function(){ p.name = name.value; saveInbox(); syncOrig(); });
+      name.addEventListener("change", function(){ if (!name.value.trim()){ name.value = chosenName(); p.name = name.value; saveInbox(); } syncOrig(); });
+      remBox.addEventListener("change", function(){ p.remember = remBox.checked; saveInbox(); });
+      // Reset only changes this Pending Entry; the stored rename is dropped when the entry is added with the original name.
+      resetBtn.addEventListener("click", function(){
+        name.value = p.merchant; p.name = p.merchant; saveInbox(); syncOrig();
+      });
+      syncOrig();
 
       var controls = document.createElement("div");
       controls.className = "inbox-controls";
@@ -819,10 +1650,13 @@
         var cat = validCategory(sel.value) ? sel.value : "Other";
         entries.push({
           id: nextId++, date: localIso(new Date(p.timestamp)), category: cat, amount: amount,
-          merchant: p.merchant, source: "wallet",
+          merchant: chosenName(), source: "wallet",
           note: "Apple Pay" + (p.card ? " \u00b7 " + p.card : "") + (foreign ? " (" + p.currency + " " + p.amount.toFixed(2) + ")" : "")
         });
+        showMonthOf(entries[entries.length-1].date);
         rememberCategory(p.merchant, cat);
+        if (chosenName() === p.merchant) forgetName(p.merchant);
+        else if (remBox.checked) rememberName(p.merchant, chosenName());
         inbox = inbox.filter(function(x){ return x.key !== p.key; });
         markSeen(p.key);
         saveEntries(); saveInbox();
@@ -836,7 +1670,10 @@
         toast("Dismissed");
       });
 
-      wrap.appendChild(top); wrap.appendChild(meta); wrap.appendChild(controls);
+      var matchBox = buildMatchCallout(p);
+      wrap.appendChild(top); wrap.appendChild(orig); wrap.appendChild(meta);
+      if (matchBox){ wrap.appendChild(matchBox); }
+      else { wrap.appendChild(controls); }
       inboxListEl.appendChild(wrap);
     });
   }
@@ -911,21 +1748,458 @@
   pullInbox(false);
   if ("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(function(){}); }
 
-  // --- dark mode toggle (persisted) ---
+  // --- backup and restore (Score section) ---
+  // Backup holds entries + remembered merchant maps only. Never r2e.sync.v1 (Inbox URL/token) or r2e.inbox.v1.
+  var LAST_BACKUP_KEY = "r2e.lastbackup.v1";
+  var BACKUP_VERSION = 1, BACKUP_MAX_BYTES = 2 * 1024 * 1024, BACKUP_MAX_ENTRIES = 5000, BACKUP_MAX_MAP = 2000;
+  var lastBackupEl = document.getElementById("lastBackup");
+  var restoreFileEl = document.getElementById("restoreFile");
+  var restoreConfirmEl = document.getElementById("restoreConfirm");
+  var restoreStaged = null;
+  function fmtBackupDate(isoStr){
+    var d = new Date(isoStr);
+    return isNaN(d.getTime()) ? "unknown date" : d.toLocaleDateString("en-MY",{day:"numeric",month:"short",year:"numeric"});
+  }
+  function renderLastBackup(){
+    var v = null;
+    try { v = localStorage.getItem(LAST_BACKUP_KEY); } catch(err){}
+    lastBackupEl.textContent = "Last backup: " + (v ? fmtBackupDate(v) : "never");
+  }
+  function readMapRaw(key){
+    try { var v = JSON.parse(localStorage.getItem(key)); if (v && typeof v === "object" && !Array.isArray(v)) return v; } catch(err){}
+    return {};
+  }
+  document.getElementById("backupBtn").addEventListener("click", function(){
+    var now = new Date();
+    var data = {
+      app: "Receipt to Expense Log", version: BACKUP_VERSION, exportedAt: now.toISOString(),
+      entries: entries,
+      merchantCategories: merchantCats,
+      merchantNames: readMapRaw(MERCHANT_NAME_KEY),
+      budget: settings.budget
+    };
+    if (!triggerDownload(JSON.stringify(data, null, 2), "application/json", "expense-log-backup_" + localIso(now) + ".json")){
+      toast("Backup failed: the download could not start");
+      return;
+    }
+    try { localStorage.setItem(LAST_BACKUP_KEY, now.toISOString()); } catch(err){}
+    renderLastBackup();
+    toast("Backup downloaded (" + entries.length + (entries.length === 1 ? " entry)" : " entries)"));
+  });
+  function isPlainObj(o){ return o && typeof o === "object" && !Array.isArray(o); }
+  function validIsoDate(s){
+    return validYmd(s);
+  }
+  function cleanStr(v, max){ return typeof v === "string" && v.length <= max; }
+  // Returns {error} or {entries, cats, names, exportedAt}. Builds fresh objects; nothing from the file is trusted as-is.
+  function parseBackup(text){
+    var data;
+    try { data = JSON.parse(text); } catch(err){ return { error: "Not a valid JSON file" }; }
+    if (!isPlainObj(data) || data.version !== BACKUP_VERSION) return { error: "Not a backup file from this app" };
+    if (!Array.isArray(data.entries)) return { error: "Backup has no entries list" };
+    if (data.entries.length > BACKUP_MAX_ENTRIES) return { error: "Backup has too many entries" };
+    if (typeof data.exportedAt !== "string" || isNaN(new Date(data.exportedAt).getTime())) return { error: "Backup has no valid export date" };
+    var out = [], i, j, e, it, row, clean;
+    for (i = 0; i < data.entries.length; i++){
+      e = data.entries[i];
+      if (!isPlainObj(e)) return { error: "Entry " + (i+1) + " is not an object" };
+      if (!validIsoDate(e.date)) return { error: "Entry " + (i+1) + " has a bad date" };
+      if (typeof e.amount !== "number" || !isFinite(e.amount) || e.amount <= 0 || e.amount > 1e9) return { error: "Entry " + (i+1) + " has a bad amount" };
+      if (!cleanStr(e.category, 40) || !e.category) return { error: "Entry " + (i+1) + " has a bad category" };
+      if (e.note !== undefined && !cleanStr(e.note, 500)) return { error: "Entry " + (i+1) + " has a bad note" };
+      if (e.merchant !== undefined && !cleanStr(e.merchant, 100)) return { error: "Entry " + (i+1) + " has a bad merchant" };
+      if (e.source !== undefined && !cleanStr(e.source, 40)) return { error: "Entry " + (i+1) + " has a bad source" };
+      clean = { id: 0, date: e.date, category: (CATEGORIES.indexOf(e.category) === -1 ? "Other" : e.category), amount: e.amount, note: e.note || "" };
+      if (e.merchant) clean.merchant = e.merchant;
+      if (e.source) clean.source = e.source;
+      if (e.linkedKey !== undefined){
+        if (!cleanStr(e.linkedKey, 200)) return { error: "Entry " + (i+1) + " has a bad linked key" };
+        if (e.linkedKey) clean.linkedKey = e.linkedKey;
+      }
+      if (e.items !== undefined){
+        if (!Array.isArray(e.items) || e.items.length > 100) return { error: "Entry " + (i+1) + " has bad items" };
+        row = [];
+        for (j = 0; j < e.items.length; j++){
+          it = e.items[j];
+          if (!isPlainObj(it) || !cleanStr(it.name, 200) || typeof it.qty !== "number" || !isFinite(it.qty) || typeof it.price !== "number" || !isFinite(it.price))
+            return { error: "Entry " + (i+1) + " has bad items" };
+          row.push({ name: it.name, qty: it.qty, price: it.price });
+        }
+        clean.items = row;
+      }
+      out.push(clean);
+    }
+    // undefined = backup has no budget field (older file): leave the current budget alone.
+    // null = the backup had the budget off. A bad value drops only the budget, not the whole restore.
+    var budget, budgetDropped = false;
+    if (data.budget === null) budget = null;
+    else if (data.budget !== undefined){
+      if (typeof data.budget !== "number" || !isFinite(data.budget) || data.budget <= 0 || data.budget > 1e9) budgetDropped = true;
+      else budget = data.budget;
+    }
+    var maps = {}, mapNames = ["merchantCategories", "merchantNames"], m, keys, k, res;
+    for (i = 0; i < mapNames.length; i++){
+      m = data[mapNames[i]]; res = {};
+      if (m !== undefined){
+        if (!isPlainObj(m)) return { error: "Backup " + mapNames[i] + " is malformed" };
+        keys = Object.keys(m);
+        if (keys.length > BACKUP_MAX_MAP) return { error: "Backup " + mapNames[i] + " is too large" };
+        for (j = 0; j < keys.length; j++){
+          k = keys[j];
+          if (k === "__proto__" || k.length > 120 || !cleanStr(m[k], 100)) return { error: "Backup " + mapNames[i] + " is malformed" };
+          res[k] = m[k];
+        }
+      }
+      maps[mapNames[i]] = res;
+    }
+    return { entries: out, cats: maps.merchantCategories, names: maps.merchantNames, exportedAt: data.exportedAt, budget: budget, budgetDropped: budgetDropped };
+  }
+  function hideRestoreConfirm(){ restoreStaged = null; restoreConfirmEl.hidden = true; }
+  document.getElementById("restoreBtn").addEventListener("click", function(){ restoreFileEl.click(); });
+  restoreFileEl.addEventListener("change", function(){
+    var f = restoreFileEl.files && restoreFileEl.files[0];
+    hideRestoreConfirm();
+    if (!f) return;
+    if (f.size > BACKUP_MAX_BYTES){ restoreFileEl.value = ""; toast("Restore failed: file is too large"); return; }
+    var reader = new FileReader();
+    reader.onload = function(){
+      var r = parseBackup(String(reader.result));
+      if (r.error){ toast("Restore failed: " + r.error); return; }
+      restoreStaged = r;
+      var msgEl = document.getElementById("restoreMsg");
+      msgEl.textContent = "";
+      if (r.entries.length === 0 || r.entries.length < entries.length){
+        var warn = document.createElement("span");
+        warn.className = "restore-warn";
+        warn.textContent = r.entries.length === 0
+          ? "WARNING: this backup is EMPTY. Replace would ERASE all " + entries.length + (entries.length === 1 ? " entry" : " entries") + " in your log."
+          : "WARNING: this backup has FEWER entries (" + r.entries.length + ") than your current log (" + entries.length + "). Replace would PERMANENTLY DELETE " + (entries.length - r.entries.length) + " of your entries. Choose Merge to keep them.";
+        msgEl.appendChild(warn);
+      }
+      if (r.budgetDropped){
+        var bn = document.createElement("span");
+        bn.className = "restore-warn";
+        bn.textContent = "Note: the budget in this file is not valid, so it will be ignored and your current budget stays. ";
+        msgEl.appendChild(bn);
+      }
+      msgEl.appendChild(document.createTextNode(
+        "Backup from " + fmtBackupDate(r.exportedAt) + " has " + r.entries.length + (r.entries.length === 1 ? " entry" : " entries") +
+        ". Replace will swap your current " + entries.length + (entries.length === 1 ? " entry" : " entries") +
+        " for these. Merge keeps yours and adds the ones you do not have."));
+      restoreConfirmEl.hidden = false;
+    };
+    reader.onerror = function(){ toast("Restore failed: could not read the file"); };
+    reader.readAsText(f);
+    restoreFileEl.value = "";
+  });
+  function entrySig(e){ return e.date + "|" + e.amount + "|" + e.category + "|" + (e.merchant || "") + "|" + (e.note || ""); }
+  function applyRestore(mode){
+    var r = restoreStaged;
+    if (!r) return;
+    var base = mode === "merge" ? entries.slice() : [];
+    // Count-based merge: each Entry you already have cancels out one identical Entry from the backup, so real duplicates survive.
+    var have = Object.create(null), added = 0;
+    base.forEach(function(e){ var g = entrySig(e); have[g] = (have[g] || 0) + 1; });
+    var maxId = base.reduce(function(m,e){ return Math.max(m, e.id||0); }, 0);
+    r.entries.forEach(function(e){
+      if (mode === "merge"){
+        var g = entrySig(e);
+        if (have[g] > 0){ have[g]--; return; }
+      }
+      e.id = ++maxId; base.push(e); added++;
+    });
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(base)); }
+    catch(err){ toast("Restore failed: storage unavailable. Nothing was changed."); return; }
+    entries = base;
+    nextId = maxId + 1;
+    if (mode !== "merge") viewMonth = curYm(); // Merge keeps the month the user is looking at
+    var names = mode === "merge" ? readMapRaw(MERCHANT_NAME_KEY) : {};
+    Object.keys(r.names).forEach(function(k){ names[k] = r.names[k]; });
+    Object.keys(merchantNames).forEach(function(k){ delete merchantNames[k]; });
+    Object.keys(names).forEach(function(k){ merchantNames[k] = names[k]; });
+    if (mode !== "merge") Object.keys(merchantCats).forEach(function(k){ delete merchantCats[k]; });
+    Object.keys(r.cats).forEach(function(k){ merchantCats[k] = r.cats[k]; });
+    var budgetFailed = false; // Replace follows the backup, including "off"; Merge only fills an empty budget
+    var mapsOk = writeStore(MERCHANT_NAME_KEY, names) && writeStore(MERCHANT_CAT_KEY, merchantCats);
+    if (r.budget !== undefined && (mode !== "merge" || (r.budget !== null && settings.budget === null))){ var oldB = settings.budget; settings.budget = cleanBudget(r.budget); if (!saveSettings()){ settings.budget = oldB; budgetFailed = true; } }
+    hideRestoreConfirm();
+    renderBoard(); renderLog(); if (!exportPreview.hidden) renderExportPreview(); renderInbox();
+    if (!mapsOk){ toast("Entries restored, but remembered names and categories could not be saved"); return; }
+    if (budgetFailed){ toast("Entries restored, but the budget could not be saved"); return; }
+    toast(mode === "merge" ? "Merged: " + added + " new " + (added === 1 ? "entry" : "entries") : "Restored " + entries.length + (entries.length === 1 ? " entry" : " entries"));
+  }
+  document.getElementById("restoreReplace").addEventListener("click", function(){ applyRestore("replace"); });
+  document.getElementById("restoreMerge").addEventListener("click", function(){ applyRestore("merge"); });
+  document.getElementById("restoreCancel").addEventListener("click", hideRestoreConfirm);
+  renderLastBackup();
+
+  // --- Settings screen: Categories + Appearance (overlay opened from the gear button) ---
+  // Theme: r2e.theme.v1 holds "light" | "dark" | "system" (older builds only wrote light/dark). Anything else reads as "light".
   var THEME_KEY = "r2e.theme.v1";
   var themeBtn = document.getElementById("themeBtn");
-  function applyTheme(t){
-    document.body.classList.toggle("dark", t === "dark");
-    themeBtn.textContent = t === "dark" ? "☀️ Light" : "🌙 Dark";
-  }
+  var sysDark = (window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null);
   var savedTheme = "light";
   try { savedTheme = localStorage.getItem(THEME_KEY) || "light"; } catch(err){}
-  applyTheme(savedTheme);
-  themeBtn.addEventListener("click", function(){
-    savedTheme = savedTheme === "dark" ? "light" : "dark";
+  if (savedTheme !== "light" && savedTheme !== "dark" && savedTheme !== "system") savedTheme = "light";
+  function isDarkNow(){ return savedTheme === "dark" || (savedTheme === "system" && !!(sysDark && sysDark.matches)); }
+
+  var accentStyle = document.createElement("style");
+  accentStyle.id = "accentStyle";
+  document.head.appendChild(accentStyle);
+  function applyAccent(){
+    var a = null;
+    ACCENTS.forEach(function(x){ if (x.id === settings.accent) a = x; });
+    function vars(v){ return "--accent:" + v[0] + ";--accent-dark:" + v[1] + ";--wood:" + v[2] + ";--wood-dark:" + v[3] + ";"; }
+    accentStyle.textContent = (a && a.light) ? ":root{" + vars(a.light) + "}body.dark{" + vars(a.dark) + "}" : "";
+  }
+
+  var setThemeEl = document.getElementById("setTheme");
+  function applyTheme(){
+    var dark = isDarkNow();
+    document.body.classList.toggle("dark", dark);
+    themeBtn.textContent = dark ? "☀️ Light" : "🌙 Dark";
+    Array.prototype.forEach.call(setThemeEl.querySelectorAll("button"), function(b){
+      var on = b.getAttribute("data-mode") === savedTheme;
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  function setTheme(mode){
+    savedTheme = mode;
     try { localStorage.setItem(THEME_KEY, savedTheme); } catch(err){}
-    applyTheme(savedTheme);
+    applyTheme();
+  }
+  applyAccent();
+  applyTheme();
+  themeBtn.addEventListener("click", function(){ setTheme(isDarkNow() ? "light" : "dark"); });
+  if (sysDark){
+    if (sysDark.addEventListener) sysDark.addEventListener("change", applyTheme);
+    else if (sysDark.addListener) sysDark.addListener(applyTheme);
+  }
+  Array.prototype.forEach.call(setThemeEl.querySelectorAll("button"), function(b){
+    b.addEventListener("click", function(){ setTheme(b.getAttribute("data-mode")); });
   });
+
+  var settingsEl = document.getElementById("settings"), settingsBtn = document.getElementById("settingsBtn");
+  var setCatList = document.getElementById("setCatList"), setCatErr = document.getElementById("setCatErr");
+  var setCatNew = document.getElementById("setCatNew");
+  var EMOJI_CHOICES = ["🍛","🍔","☕","🛒","🚕","⛽","💡","🛍️","💊","🎬","🏠","📚","✈️","🐾","🎁","📦"];
+  var COLOR_CHOICES = ["#e4572e","#f5b942","#3d7a4f","#17a2b8","#4a90d9","#8b2fc9","#d6336c","#8a7a92"];
+  var editingCat = null;   // name of the category whose emoji/colour picker is open
+  var removingCat = null;  // name of the category in the "move entries to..." step
+
+  // Returns true when saved. Shows an error toast when not.
+  function saveSettings(){
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); return true; }
+    catch(err){ toast("Could not save settings — storage unavailable"); return false; }
+  }
+  function mk(tag, cls, text){
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  // Returns an error message, or "" when the name is fine. skipIdx is the row being renamed.
+  function nameError(name, skipIdx){
+    if (!name) return "Enter a category name.";
+    if (name.length > 30) return "Keep the name to 30 characters or fewer.";
+    for (var i = 0; i < settings.categories.length; i++){
+      if (i !== skipIdx && settings.categories[i].name.toLowerCase() === name.toLowerCase()) return "That category already exists.";
+    }
+    return "";
+  }
+  function fillCategorySelect(sel, keep){
+    sel.textContent = "";
+    CATEGORIES.forEach(function(c){ var o = document.createElement("option"); o.value = o.textContent = c; sel.appendChild(o); });
+    sel.value = validCategory(keep) ? keep : "Other";
+  }
+  // Re-read the stored list everywhere it is shown.
+  // keepList: leave the Settings list DOM alone (a rename must not rebuild the row the user is about to click).
+  function categoriesChanged(keepList){
+    syncCategoryMaps();
+    fillCategorySelect(xCat, pending ? pending.category : xCat.value);
+    renderInbox(); renderLog(); renderBoard(); renderExportPreview();
+    if (!keepList) renderCatSettings();
+  }
+  function countUsing(name){
+    return entries.filter(function(e){ return e.category === name; }).length;
+  }
+  // Re-label (or merge) every place that remembers a category name: Entries, remembered merchants, Pending Entries, the open receipt.
+  function recategorize(from, to){
+    entries.forEach(function(e){ if (e.category === from) e.category = to; });
+    saveEntries();
+    Object.keys(merchantCats).forEach(function(k){ if (merchantCats[k] === from) merchantCats[k] = to; });
+    writeStore(MERCHANT_CAT_KEY, merchantCats);
+    inbox.forEach(function(p){ if (p.category === from) p.category = to; });
+    saveInbox();
+    if (pending && pending.category === from) pending.category = to;
+  }
+  function renameCategory(idx, input){
+    var c = settings.categories[idx], name = input.value.trim();
+    if (name === c.name){ input.value = name; return; }
+    var err = nameError(name, idx);
+    if (err){ setCatErr.textContent = err; input.value = c.name; return; }
+    setCatErr.textContent = "";
+    var oldName = c.name;
+    c.name = name;
+    if (!saveSettings()){ c.name = oldName; input.value = oldName; return; } // settings first: nothing else changes if this fails
+    recategorize(oldName, name);
+    if (editingCat === oldName) editingCat = name;
+    // Update only this row. Rebuilding the list on blur would replace the button the user is clicking and swallow that click.
+    var row = input.parentNode;
+    if (row && row.children.length >= 5){
+      row.children[0].setAttribute("aria-label", "Change emoji and colour for " + name);
+      row.children[2].setAttribute("aria-label", "Move " + name + " up");
+      row.children[3].setAttribute("aria-label", "Move " + name + " down");
+      row.children[4].setAttribute("aria-label", "Remove " + name);
+    }
+    categoriesChanged(removingCat === null); // an open "move to" panel lists names, so that case still rebuilds
+    toast("Category renamed");
+  }
+  function moveCategory(idx, dir){
+    var j = idx + dir;
+    if (j < 0 || j >= settings.categories.length) return;
+    var t = settings.categories[idx]; settings.categories[idx] = settings.categories[j]; settings.categories[j] = t;
+    if (!saveSettings()){ t = settings.categories[idx]; settings.categories[idx] = settings.categories[j]; settings.categories[j] = t; return; }
+    categoriesChanged();
+  }
+  function removeCategory(idx, target){
+    var c = settings.categories[idx];
+    if (c.name === "Other" || target === c.name || !validCategory(target)) return;
+    settings.categories.splice(idx, 1);
+    if (!saveSettings()){ settings.categories.splice(idx, 0, c); return; } // settings first: abort untouched on failure
+    recategorize(c.name, target);
+    removingCat = null; editingCat = null;
+    categoriesChanged();
+    toast("Category removed");
+  }
+  function renderCatSettings(){
+    setCatList.textContent = "";
+    settings.categories.forEach(function(c, idx){
+      var wrap = mk("div", "set-cat");
+      var row = mk("div", "set-cat-row");
+      var eb = mk("button", "set-emoji", c.emoji);
+      eb.type = "button"; eb.setAttribute("aria-label", "Change emoji and colour for " + c.name);
+      eb.setAttribute("aria-expanded", editingCat === c.name ? "true" : "false");
+      var dot = mk("i"); dot.style.background = c.color; eb.appendChild(dot);
+      eb.addEventListener("click", function(){ editingCat = (editingCat === c.name ? null : c.name); removingCat = null; renderCatSettings(); });
+      var inp = mk("input", "set-name");
+      inp.type = "text"; inp.value = c.name; inp.maxLength = 30; inp.setAttribute("aria-label", "Category name");
+      if (c.name === "Other"){ inp.readOnly = true; inp.title = "Other is the fallback category and cannot be renamed"; }
+      inp.addEventListener("keydown", function(ev){ if (ev.key === "Enter"){ ev.preventDefault(); inp.blur(); } });
+      inp.addEventListener("change", function(){ renameCategory(idx, inp); });
+      var up = mk("button", "set-ib", "↑"), dn = mk("button", "set-ib", "↓"), del = mk("button", "set-ib del", "✕");
+      up.type = dn.type = del.type = "button";
+      up.setAttribute("aria-label", "Move " + c.name + " up"); dn.setAttribute("aria-label", "Move " + c.name + " down");
+      del.setAttribute("aria-label", "Remove " + c.name);
+      up.disabled = idx === 0; dn.disabled = idx === settings.categories.length - 1; del.disabled = c.name === "Other";
+      up.addEventListener("click", function(){ moveCategory(idx, -1); });
+      dn.addEventListener("click", function(){ moveCategory(idx, 1); });
+      del.addEventListener("click", function(){ removingCat = (removingCat === c.name ? null : c.name); editingCat = null; renderCatSettings(); });
+      row.appendChild(eb); row.appendChild(inp); row.appendChild(up); row.appendChild(dn); row.appendChild(del);
+      wrap.appendChild(row);
+
+      if (editingCat === c.name){
+        var ed = mk("div", "set-edit");
+        var ep = mk("div", "set-pick"), cp = mk("div", "set-pick");
+        EMOJI_CHOICES.forEach(function(em){
+          var b = mk("button", em === c.emoji ? "on" : "", em); b.type = "button"; b.setAttribute("aria-label", "Emoji " + em);
+          b.addEventListener("click", function(){ var old = c.emoji; c.emoji = em; if (!saveSettings()){ c.emoji = old; return; } categoriesChanged(); });
+          ep.appendChild(b);
+        });
+        COLOR_CHOICES.forEach(function(col){
+          var b = mk("button", "col" + (col.toLowerCase() === c.color.toLowerCase() ? " on" : "")); b.type = "button";
+          b.style.background = col; b.setAttribute("aria-label", "Colour " + col);
+          b.addEventListener("click", function(){ var old = c.color; c.color = col; if (!saveSettings()){ c.color = old; return; } categoriesChanged(); });
+          cp.appendChild(b);
+        });
+        ed.appendChild(ep); ed.appendChild(cp); wrap.appendChild(ed);
+      }
+      if (removingCat === c.name){
+        var n = countUsing(c.name);
+        var mv = mk("div", "set-move");
+        mv.appendChild(mk("div", "", n ? n + (n === 1 ? " entry uses " : " entries use ") + c.name + ". Move " + (n === 1 ? "it" : "them") + " to:" : "No entries use " + c.name + ". Move remembered merchants to:"));
+        var sel = mk("select", "cat"); sel.setAttribute("aria-label", "Move entries to");
+        settings.categories.forEach(function(o){
+          if (o.name === c.name) return;
+          var op = document.createElement("option"); op.value = op.textContent = o.name; sel.appendChild(op);
+        });
+        sel.value = "Other";
+        var acts = mk("div", "acts");
+        var ok = mk("button", "btn btn-primary", "Move and remove"), no = mk("button", "btn btn-ghost", "Cancel");
+        ok.type = no.type = "button";
+        ok.addEventListener("click", function(){ removeCategory(idx, sel.value); });
+        no.addEventListener("click", function(){ removingCat = null; renderCatSettings(); });
+        acts.appendChild(ok); acts.appendChild(no);
+        mv.appendChild(sel); mv.appendChild(acts); wrap.appendChild(mv);
+      }
+      setCatList.appendChild(wrap);
+    });
+  }
+  function addCategory(){
+    var name = setCatNew.value.trim(), err = nameError(name, -1);
+    if (err){ setCatErr.textContent = err; return; }
+    setCatErr.textContent = "";
+    var other = settings.categories.length - 1; // keep Other last when it is last
+    var cat = { name:name, emoji:"🏷️", color:COLOR_CHOICES[settings.categories.length % COLOR_CHOICES.length] };
+    var at = settings.categories[other].name === "Other" ? other : settings.categories.length;
+    settings.categories.splice(at, 0, cat);
+    if (!saveSettings()){ settings.categories.splice(at, 1); return; } // keep the typed name so the user can retry
+    setCatNew.value = "";
+    editingCat = name;
+    categoriesChanged();
+    toast("Category added");
+  }
+  document.getElementById("setCatAdd").addEventListener("click", addCategory);
+  setCatNew.addEventListener("keydown", function(ev){ if (ev.key === "Enter"){ ev.preventDefault(); addCategory(); } });
+
+  var setAccentEl = document.getElementById("setAccent");
+  function renderAccents(){
+    setAccentEl.textContent = "";
+    ACCENTS.forEach(function(a){
+      var b = mk("button", a.id === settings.accent ? "on" : ""); b.type = "button";
+      b.style.background = a.light ? a.light[0] : "#8b2fc9";
+      b.setAttribute("aria-label", a.label + " accent"); b.setAttribute("aria-pressed", a.id === settings.accent ? "true" : "false");
+      b.addEventListener("click", function(){ var old = settings.accent; settings.accent = a.id; if (!saveSettings()){ settings.accent = old; return; } applyAccent(); renderAccents(); });
+      setAccentEl.appendChild(b);
+    });
+  }
+
+  var setBudgetEl = document.getElementById("setBudget"), setBudgetErr = document.getElementById("setBudgetErr");
+  function showBudgetField(){ setBudgetEl.value = settings.budget === null ? "" : String(settings.budget); setBudgetErr.textContent = ""; }
+  function saveBudget(){
+    var t = setBudgetEl.value.replace(/^\s*(?:RM)?\s*/i, "").replace(/,/g, "").trim();
+    if (!t){ setBudgetErr.textContent = "Enter an amount, or tap Off to remove the budget."; return; }
+    var v = /^\d+(\.\d{1,2})?$/.test(t) ? parseFloat(t) : NaN;
+    if (!isFinite(v) || v <= 0){ setBudgetErr.textContent = "Enter a positive amount, like 1500 or 1500.50."; return; }
+    if (v > 1e9){ setBudgetErr.textContent = "That amount is too large."; return; }
+    var oldBudget = settings.budget;
+    settings.budget = cleanBudget(v);
+    if (!saveSettings()){ settings.budget = oldBudget; return; } // keep the error toast; the field keeps what was typed
+    showBudgetField(); renderBoard(); toast("Budget set to " + rm(settings.budget));
+  }
+  document.getElementById("setBudgetSave").addEventListener("click", saveBudget);
+  setBudgetEl.addEventListener("keydown", function(ev){ if (ev.key === "Enter"){ ev.preventDefault(); saveBudget(); } });
+  document.getElementById("setBudgetClear").addEventListener("click", function(){
+    var oldBudget = settings.budget;
+    settings.budget = null;
+    if (!saveSettings()){ settings.budget = oldBudget; return; }
+    showBudgetField(); renderBoard(); toast("Budget turned off");
+  });
+  document.getElementById("budgetSetLink").addEventListener("click", function(){ openSettings(); setBudgetEl.focus(); });
+
+  function openSettings(){
+    editingCat = null; removingCat = null; setCatErr.textContent = "";
+    renderCatSettings(); renderAccents(); showBudgetField(); applyTheme();
+    settingsEl.hidden = false; document.body.classList.add("settings-open");
+    document.getElementById("settingsClose").focus();
+  }
+  function closeSettings(){
+    settingsEl.hidden = true; document.body.classList.remove("settings-open");
+    settingsBtn.focus();
+  }
+  settingsBtn.addEventListener("click", openSettings);
+  document.getElementById("settingsClose").addEventListener("click", closeSettings);
+  document.addEventListener("keydown", function(ev){ if (ev.key === "Escape" && !settingsEl.hidden) closeSettings(); });
 
   renderLog();
 })();
